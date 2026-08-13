@@ -1,7 +1,2095 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<meta charset="UTF-8"><!DOCTYPE html>
+<html lang="ko">
+<head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>피지컬AI 일경험 프로젝트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blueprint:#123453;
+    --blueprint-deep:#0c2740;
+    --grid-line: rgba(110,198,255,0.16);
+    --grid-line-strong: rgba(110,198,255,0.32);
+    --cyan:#6EC6FF;
+    --amber:#FF8A3D;
+    --amber-deep:#E06B1F;
+    --paper:#F7F5EF;
+    --paper-dim:#EDEAE1;
+    --ink:#1D2430;
+    --ink-soft:#4B5768;
+    --line:#D8D3C5;
+    --ok:#2F9E6E;
+    --danger:#D24545;
+    --card-radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  /* ---------- corner tick marks (signature element) ---------- */
+  .ticked{position:relative;}
+  .ticked::before,.ticked::after,
+  .ticked .tick-br,.ticked .tick-tr{
+    content:"";
+    position:absolute;
+    width:9px;height:9px;
+    border-color:var(--cyan);
+    opacity:.75;
+  }
+  .ticked::before{ top:-1px; left:-1px; border-top:1.5px solid var(--cyan); border-left:1.5px solid var(--cyan);}
+  .ticked::after{ bottom:-1px; left:-1px; border-bottom:1.5px solid var(--cyan); border-left:1.5px solid var(--cyan);}
+  .ticked .tick-tr{ top:-1px; right:-1px; border-top:1.5px solid var(--cyan); border-right:1.5px solid var(--cyan);}
+  .ticked .tick-br{ bottom:-1px; right:-1px; border-bottom:1.5px solid var(--cyan); border-right:1.5px solid var(--cyan);}
+
+  /* ---------- App shell ---------- */
+  #app{display:flex; min-height:100vh;}
+
+  .sidebar{
+    width:250px; flex-shrink:0;
+    background:linear-gradient(180deg,var(--blueprint) 0%, var(--blueprint-deep) 100%);
+    color:#fff;
+    padding:26px 20px 20px;
+    position:relative;
+    background-image:
+      linear-gradient(180deg,var(--blueprint) 0%, var(--blueprint-deep) 100%),
+      repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 28px);
+    background-blend-mode:normal, screen, screen;
+  }
+  .brand{display:flex; flex-direction:column; gap:2px; margin-bottom:6px;}
+  .brand-eyebrow{font-size:10.5px; letter-spacing:.14em; color:var(--cyan); text-transform:uppercase;}
+  .brand-title{font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:700; line-height:1.25;}
+  .brand-sub{font-size:11px; color:rgba(255,255,255,.55); margin-top:6px; font-family:'JetBrains Mono',monospace;}
+
+  .cohort-select{margin:22px 0 8px; display:flex; gap:6px; background:rgba(0,0,0,.22); padding:4px; border-radius:2px;}
+  .cohort-btn{
+    flex:1; background:transparent; border:none; color:rgba(255,255,255,.6);
+    font-family:'JetBrains Mono',monospace; font-size:11px; padding:8px 4px; cursor:pointer; border-radius:1px;
+    letter-spacing:.02em;
+  }
+  .cohort-btn.active{background:var(--amber); color:#1a1204; font-weight:600;}
+
+  nav.mainnav{margin-top:26px; display:flex; flex-direction:column; gap:2px;}
+  .navitem{
+    display:flex; align-items:center; gap:10px;
+    padding:11px 10px; color:rgba(255,255,255,.72);
+    font-size:13.5px; cursor:pointer; border-radius:2px;
+    border-left:2px solid transparent;
+  }
+  .navitem .idx{font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--cyan); opacity:.8; width:16px;}
+  .navitem:hover{background:rgba(255,255,255,.06); color:#fff;}
+  .navitem.active{background:rgba(255,255,255,.09); color:#fff; border-left:2px solid var(--amber);}
+
+  .sidebar-foot{position:absolute; bottom:20px; left:20px; right:20px; font-size:10.5px; color:rgba(255,255,255,.4); font-family:'JetBrains Mono',monospace; border-top:1px solid rgba(255,255,255,.12); padding-top:12px;}
+
+  .main{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 32px; border-bottom:1px solid var(--line); background:#fff;
+  }
+  .topbar-title{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:20px;}
+  .topbar-user{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--ink-soft);}
+  .avatar{width:28px; height:28px; border-radius:50%; background:var(--amber); color:#1a1204; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; font-family:'Space Grotesk',sans-serif;}
+  .linklike{background:none;border:none;color:var(--ink-soft);text-decoration:underline;cursor:pointer;font-size:12px;padding:0;}
+
+  .content{padding:28px 32px 60px; max-width:960px; width:100%; margin:0 auto;}
+
+  .page-head{margin-bottom:22px;}
+  .page-eyebrow{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--amber-deep); letter-spacing:.08em; text-transform:uppercase;}
+  .page-title{font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:700; margin:4px 0 6px;}
+  .page-desc{color:var(--ink-soft); font-size:13.5px; line-height:1.6;}
+
+  .card{
+    background:#fff; border:1px solid var(--line); border-radius:var(--card-radius);
+    padding:18px 20px; margin-bottom:14px;
+  }
+  .card-row{display:flex; gap:14px; flex-wrap:wrap;}
+  .stat{
+    flex:1; min-width:140px; background:#fff; border:1px solid var(--line); padding:16px 18px;
+  }
+  .stat-label{font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.06em;}
+  .stat-value{font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; margin-top:6px;}
+  .stat-sub{font-size:11.5px; color:var(--ink-soft); margin-top:4px;}
+
+  .tag{
+    display:inline-block; font-family:'JetBrains Mono',monospace; font-size:10.5px; padding:2px 7px;
+    border-radius:2px; letter-spacing:.02em; font-weight:500;
+  }
+  .tag-basic{background:#E6F1FF; color:#1D5FA6;}
+  .tag-adv{background:#FFE9DA; color:var(--amber-deep);}
+  .tag-all{background:#EDEAE1; color:var(--ink-soft);}
+
+  .item{border-bottom:1px solid var(--line); padding:14px 0;}
+  .item:last-child{border-bottom:none;}
+  .item-top{display:flex; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;}
+  .item-title{font-weight:600; font-size:14.5px;}
+  .item-date{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-soft); margin-left:auto;}
+  .item-body{font-size:13px; color:var(--ink-soft); line-height:1.6; white-space:pre-wrap;}
+  .item-meta{font-size:11.5px; color:var(--ink-soft); margin-top:6px; font-family:'JetBrains Mono',monospace;}
+
+  .btn{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13px; border:none; cursor:pointer;
+    padding:9px 16px; border-radius:2px; display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn-primary{background:var(--amber); color:#1a1204;}
+  .btn-primary:hover{background:var(--amber-deep);}
+  .btn-outline{background:transparent; border:1px solid var(--ink); color:var(--ink);}
+  .btn-outline:hover{background:var(--ink); color:#fff;}
+  .btn-ghost{background:transparent; color:var(--ink-soft); border:1px solid var(--line);}
+  .btn-danger{background:#fff; color:var(--danger); border:1px solid var(--danger);}
+  .btn-sm{padding:5px 10px; font-size:11.5px;}
+
+  input[type=text],input[type=password],textarea,select{
+    width:100%; font-family:'Inter',sans-serif; font-size:13.5px; padding:9px 11px;
+    border:1px solid var(--line); border-radius:2px; background:#fff; color:var(--ink);
+  }
+  textarea{resize:vertical; min-height:70px;}
+  label.f-label{font-family:'JetBrains Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); display:block; margin-bottom:5px;}
+  .field{margin-bottom:12px;}
+  .field-row{display:flex; gap:10px;}
+  .field-row > .field{flex:1;}
+
+  .empty{padding:30px 10px; text-align:center; color:var(--ink-soft); font-size:13px;}
+  .empty .em-title{font-family:'Space Grotesk',sans-serif; font-weight:700; color:var(--ink); margin-bottom:4px; font-size:15px;}
+
+  .section-toolbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; flex-wrap:wrap;}
+  .filterbar{display:flex; gap:6px;}
+  .filter-chip{
+    font-family:'JetBrains Mono',monospace; font-size:11px; padding:6px 11px; border:1px solid var(--line);
+    background:#fff; border-radius:20px; cursor:pointer; color:var(--ink-soft);
+  }
+  .filter-chip.active{background:var(--blueprint); color:#fff; border-color:var(--blueprint);}
+
+  .modal-bg{position:fixed; inset:0; background:rgba(12,39,64,.55); display:flex; align-items:center; justify-content:center; z-index:50; padding:20px;}
+  .modal{background:#fff; width:100%; max-width:480px; padding:24px; border-radius:2px; max-height:85vh; overflow:auto;}
+  .modal-title{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:17px; margin-bottom:14px;}
+  .modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:16px;}
+
+  .video-embed{width:100%; aspect-ratio:16/9; border:none; border-radius:2px; background:#000;}
+  .video-modal{max-width:820px;}
+  .badge-progress{display:flex; align-items:center; gap:8px;}
+  .progress-track{flex:1; height:6px; background:var(--paper-dim); border-radius:4px; overflow:hidden;}
+  .progress-fill{height:100%; background:var(--amber);}
+
+  .admin-toggle{position:fixed; bottom:18px; right:18px; z-index:40;}
+  .admin-fab{
+    background:var(--blueprint); color:#fff; border:none; border-radius:50%;
+    width:44px; height:44px; font-family:'JetBrains Mono',monospace; font-size:11px; cursor:pointer;
+    box-shadow:0 4px 14px rgba(0,0,0,.25);
+  }
+  .admin-banner{background:var(--blueprint); color:#fff; font-family:'JetBrains Mono',monospace; font-size:11px; padding:7px 32px; letter-spacing:.02em;}
+
+  .qna-reply{background:var(--paper); border-left:2px solid var(--cyan); padding:10px 12px; margin-top:8px; font-size:12.5px;}
+  .qna-reply .rp-author{font-weight:700; color:var(--blueprint); margin-right:6px;}
+
+  .link-inline{color:#1D5FA6; text-decoration:underline; font-weight:600; cursor:pointer;}
+
+  ::selection{background:var(--amber); color:#1a1204;}
+
+  .auth-tabs{display:flex; gap:0; margin-bottom:20px; border-bottom:1px solid var(--line);}
+  .auth-tab{flex:1; text-align:center; padding:10px 0; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-soft); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px;}
+  .auth-tab.active{color:var(--blueprint); border-bottom:2px solid var(--amber); font-weight:600;}
+  .auth-err{color:var(--danger); font-size:12px; margin-top:4px; min-height:16px;}
+
+  table.mtable{width:100%; border-collapse:collapse; font-size:13px;}
+  table.mtable th{text-align:left; font-family:'JetBrains Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); padding:8px 8px; border-bottom:1px solid var(--line);}
+  table.mtable td{padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle;}
+  table.mtable tr:last-child td{border-bottom:none;}
+  .master-pill{background:var(--blueprint); color:#fff; font-family:'JetBrains Mono',monospace; font-size:10px; padding:2px 7px; border-radius:2px;}
+
+  .cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .cal-title{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:16px;}
+  .cal-nav{display:flex; gap:6px;}
+  .cal-nav button{background:#fff; border:1px solid var(--line); border-radius:2px; width:30px; height:30px; cursor:pointer; font-size:13px; color:var(--ink);}
+  .cal-nav button:hover{background:var(--paper-dim);}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:var(--line); border:1px solid var(--line);}
+  .cal-dow{background:var(--paper-dim); text-align:center; font-family:'JetBrains Mono',monospace; font-size:10.5px; padding:6px 0; color:var(--ink-soft);}
+  .cal-cell{background:#fff; min-height:74px; padding:5px 6px; position:relative;}
+  .cal-cell.empty{background:var(--paper);}
+  .cal-cell .cal-daynum{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ink-soft);}
+  .cal-cell.today{background:#FFF7EC;}
+  .cal-cell.today .cal-daynum{color:var(--amber-deep); font-weight:700;}
+  .cal-event{margin-top:4px; font-size:10.5px; line-height:1.3; background:var(--blueprint); color:#fff; border-radius:2px; padding:2px 4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .cal-event.hours-sm{background:#E6F1FF; color:#1D5FA6;}
+  @media (max-width:820px){
+    .cal-cell{min-height:52px; padding:3px 4px;}
+    .cal-event{font-size:9px;}
+  }
+
+  .sidebar-overlay{display:none; position:fixed; inset:0; background:rgba(12,39,64,.45); z-index:55;}
+  @media (max-width:820px){
+    .sidebar{position:fixed; left:0; top:0; bottom:0; z-index:60; transform:translateX(-100%); transition:transform .2s; box-shadow:0 0 30px rgba(0,0,0,.3);}
+    .sidebar.open{transform:translateX(0);}
+    .content{padding:20px 16px 60px;}
+    .topbar{padding:14px 16px;}
+    #menu-toggle{display:inline-flex !important;}
+    .sidebar-overlay.show{display:block;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ============================================================
+   ▼▼▼ 여기에 본인의 Firebase 프로젝트 설정값을 붙여넣으세요 ▼▼▼
+   Firebase 콘솔(console.firebase.google.com) > 프로젝트 설정 >
+   "내 앱" > 웹 앱 추가 후 나오는 firebaseConfig 값을 그대로 복사하세요.
+   README.md에 단계별 설정 방법이 정리되어 있습니다.
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAJBAdBw3OzgTrQ0pb-AgFoKo5ob9STzZ8",
+  authDomain: "pigicalai--work-experience.firebaseapp.com",
+  projectId: "pigicalai--work-experience",
+  storageBucket: "pigicalai--work-experience.firebasestorage.app",
+  messagingSenderId: "193191274535",
+  appId: "1:193191274535:web:d17013f7960dec47b9462"
+};
+const FIREBASE_CONFIGURED = firebaseConfig.apiKey !== "여기에_API_KEY";
+let db = null;
+if(FIREBASE_CONFIGURED){
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+}
+
+/* ============ STORAGE HELPERS ============
+   shared=true  -> Firestore(portal_data 컬렉션, 문서 1개 = 컬렉션 전체를 JSON 문자열로 저장)
+   shared=false -> localStorage (기기별 로그인 세션 등 개인 정보)
+   ※ 호출부(sGet/sSet/sDel 사용하는 나머지 코드)는 전혀 수정하지 않아도 되도록
+     기존 함수 시그니처를 그대로 유지했습니다. */
+async function sGet(key, shared){
+  try{
+    if(!shared){
+      const raw = localStorage.getItem('portal_'+key);
+      return raw ? JSON.parse(raw) : null;
+    }
+    const doc = await db.collection('portal_data').doc(key).get();
+    if(!doc.exists) return null;
+    const data = doc.data();
+    return (data && data.value !== undefined) ? JSON.parse(data.value) : null;
+  }catch(e){ console.error('sGet failed', key, e); return null; }
+}
+async function sSet(key, value, shared){
+  try{
+    if(!shared){
+      localStorage.setItem('portal_'+key, JSON.stringify(value));
+      return true;
+    }
+    await db.collection('portal_data').doc(key).set({value: JSON.stringify(value), updatedAt: new Date().toISOString()});
+    return true;
+  }catch(e){ console.error('storage set failed', key, e); return false; }
+}
+async function sDel(key, shared){
+  try{
+    if(!shared){ localStorage.removeItem('portal_'+key); return true; }
+    await db.collection('portal_data').doc(key).delete();
+    return true;
+  }catch(e){ return false; }
+}
+
+const MASTER_USERNAME = 'etedu';
+const MASTER_PASSWORD = 'dlxldpeb1!';
+
+/* ============ 1기 공식 캘린더 (교육일정 기준 200H 배분) ============
+   실제 프로그램 캘린더(엑셀)를 기준으로 날짜별 진행 시간을 계산합니다.
+   시간이 명시된 일정은 그대로, "기업 과제 기반 프로젝트" 등 시간 표기가 없는
+   날은 남은 시간(200H - 명시된 시간 합계)을 해당 일수만큼 균등 배분했습니다. */
+const PROGRAM_CALENDAR_SEED = [{"date":"2026-07-29","hours":2,"label":"전체 OT","time":"10:00~12:00"},{"date":"2026-08-03","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-04","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-05","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-06","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-07","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-08","hours":2,"label":"현직자 특강","time":"10:00~12:00"},{"date":"2026-08-10","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-11","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-12","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-13","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-14","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-18","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-19","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-20","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-21","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-22","hours":2,"label":"현직자 특강","time":"10:00~12:00"},{"date":"2026-08-24","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-25","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-26","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-27","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-28","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-08-29","hours":2,"label":"현직자 특강","time":"10:00~12:00"},{"date":"2026-08-31","hours":6,"label":"피지컬AI 직무훈련","time":"10:00~17:00"},{"date":"2026-09-01","hours":4,"label":"기업 과제 OT","time":"10:00~15:00"},{"date":"2026-09-04","hours":2,"label":"기업 멘토링","time":"10:00~12:00"},{"date":"2026-09-05","hours":2,"label":"현직자 특강","time":"10:00~12:00"},{"date":"2026-09-07","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-08","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-09","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-10","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-11","hours":7,"label":"기업 멘토링 기업 탐방","time":"10:00~12:00"},{"date":"2026-09-14","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-15","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-16","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-17","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-18","hours":2,"label":"기업 멘토링","time":"10:00~12:00"},{"date":"2026-09-21","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-22","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-23","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-28","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-09-29","hours":2,"label":"기업 멘토링","time":"10:00~12:00"},{"date":"2026-09-30","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-10-01","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-10-02","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-10-06","hours":2.318,"label":"기업 과제 기반 프로젝트","time":null},{"date":"2026-10-07","hours":2,"label":"기업 멘토링","time":"10:00~12:00"},{"date":"2026-10-08","hours":2.318,"label":"최종결과물 제출","time":null},{"date":"2026-10-12","hours":2.318,"label":"최종결과물 발표","time":null},{"date":"2026-10-13","hours":2.318,"label":"최종결과물 심사","time":null},{"date":"2026-10-14","hours":2.318,"label":"최종결과물 심사","time":null},{"date":"2026-12-07","hours":2.318,"label":"최종결과물 제출","time":null},{"date":"2026-12-21","hours":2.322,"label":"최종 성과공유회","time":null}];
+const PROGRAM_TOTAL_HOURS = 200;
+
+/* ============ 1기 참여자 명단 (Zoom 출석 매칭용) ============ */
+const ROSTER_BASIC = ['김시진','김지훈','박창진','백경률','여해동','이윤정','이휘향','조은수','최현수'];
+const ROSTER_ADV = ['김별이','권형준','박경국','박정욱','송승호','여도훈','육도헌','이동혁','이한빈','조윤주'];
+const ROSTER_ALL = [...ROSTER_BASIC, ...ROSTER_ADV];
+function rosterCohort(name){ return ROSTER_BASIC.includes(name) ? 'basic' : (ROSTER_ADV.includes(name) ? 'adv' : null); }
+
+/* ============ Zoom 출석부 파싱 ============ */
+function stripParen(name){ return (name||'').split('(')[0].trim(); }
+function matchRosterName(zoomName){
+  const base = stripParen(zoomName);
+  if(!base) return null;
+  if(ROSTER_ALL.includes(base)) return base;
+  for(const rn of ROSTER_ALL){
+    if(base.startsWith(rn) && (base.length-rn.length)<=2) return rn;
+  }
+  // 글자 순서가 뒤바뀐 오타(예: 도훈여 -> 여도훈) 대응: 같은 글자 구성이면 매칭
+  const sortedBase = base.split('').sort().join('');
+  for(const rn of ROSTER_ALL){
+    if(sortedBase === rn.split('').sort().join('')) return rn;
+  }
+  return null;
+}
+function splitCSVLine(line){
+  const out = []; let cur=''; let inQuotes=false;
+  for(let i=0;i<line.length;i++){
+    const c = line[i];
+    if(c === '"'){ inQuotes = !inQuotes; continue; }
+    if(c === ',' && !inQuotes){ out.push(cur); cur=''; continue; }
+    cur += c;
+  }
+  out.push(cur);
+  return out.map(s=>s.trim());
+}
+function parseCSVText(text){
+  const lines = text.split(/\r\n|\n/).filter(l=>l.trim().length>0);
+  if(lines.length<2) return [];
+  const header = splitCSVLine(lines[0]).map(h=>h.replace(/^\uFEFF/,''));
+  const rows = [];
+  for(let i=1;i<lines.length;i++){
+    const cells = splitCSVLine(lines[i]);
+    const obj = {};
+    header.forEach((h,idx)=>{ obj[h]=cells[idx]!==undefined?cells[idx]:''; });
+    rows.push(obj);
+  }
+  return rows;
+}
+function parseZoomDate(s){
+  s = (s||'').trim().replace(/^"|"$/g,'');
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(\d{2})$/);
+  if(m) return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]);
+  m = s.match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2}):(\d{2}) (AM|PM)$/);
+  if(m){
+    let h = +m[4];
+    if(m[7]==='PM' && h<12) h+=12;
+    if(m[7]==='AM' && h===12) h=0;
+    return new Date(+m[1], +m[2]-1, +m[3], h, +m[5], +m[6]);
+  }
+  return null;
+}
+function mergeIntervals(intervals){
+  const sorted = intervals.slice().sort((a,b)=>a[0]-b[0]);
+  const merged = [];
+  for(const [s,e] of sorted){
+    if(merged.length && s <= merged[merged.length-1][1]){
+      merged[merged.length-1][1] = Math.max(merged[merged.length-1][1], e);
+    } else {
+      merged.push([s,e]);
+    }
+  }
+  return merged;
+}
+function processZoomCSV(text, filename){
+  const rows = parseCSVText(text);
+  let dateIso = null, meetingId = '';
+  const fm = (filename||'').match(/participants_(\d+)_(\d{4})_(\d{2})_(\d{2})/);
+  if(fm){ meetingId = fm[1]; dateIso = `${fm[2]}-${fm[3]}-${fm[4]}`; }
+  const perPerson = {};
+  const unmatched = new Set();
+  rows.forEach(r=>{
+    const zoomName = r['이름(원래 이름)'] || r['이름 (원래 이름)'] || '';
+    const matched = matchRosterName(zoomName);
+    const join = parseZoomDate(r['참가 시간']);
+    let leave = parseZoomDate(r['나간 시간']);
+    const durMin = parseInt(r['기간(분)'], 10);
+    if(!matched){ if(zoomName) unmatched.add(zoomName); return; }
+    if(!join) return;
+    // 나간시간 필드가 깨져서(예: 참가시간보다 이전으로 표시) 유효하지 않으면 기간(분) 값으로 보정
+    if(!leave || leave <= join){
+      if(!isNaN(durMin)){ leave = new Date(join.getTime() + durMin*60000); }
+      else return;
+    }
+    if(!dateIso) dateIso = join.toISOString().slice(0,10);
+    perPerson[matched] = perPerson[matched] || {intervals:[], lastLeave:null};
+    perPerson[matched].intervals.push([join, leave]);
+    if(!perPerson[matched].lastLeave || leave > perPerson[matched].lastLeave) perPerson[matched].lastLeave = leave;
+  });
+  const schedEntry = state.calendarEntries.find(e=>e.date===dateIso);
+  const schedHours = schedEntry ? schedEntry.hours : null;
+  const schedLabel = schedEntry ? schedEntry.label : null;
+  const records = Object.keys(perPerson).map(name=>{
+    const info = perPerson[name];
+    const merged = mergeIntervals(info.intervals);
+    const totalMinutes = merged.reduce((s,[a,b])=>s+(b-a)/60000, 0);
+    let credited;
+    if(schedLabel==='피지컬AI 직무훈련' && info.lastLeave.getHours()>=16 && schedHours!=null){
+      credited = schedHours;
+    } else {
+      credited = Math.max(0, Math.round((totalMinutes/60)*100)/100);
+      if(schedHours!=null) credited = Math.min(credited, schedHours);
+    }
+    return {name, cohort: rosterCohort(name), minutes: Math.round(totalMinutes), lastLeave: info.lastLeave.toTimeString().slice(0,5), credited};
+  });
+  return {date: dateIso, meetingId, label: schedLabel, hours: schedHours, records, unmatched: [...unmatched]};
+}
+function computeAttendanceSummary(){
+  const summary = {};
+  ROSTER_ALL.forEach(name=>{ summary[name] = {cohort: rosterCohort(name), total:0, days:0}; });
+  (state.attendance||[]).forEach(rec=>{
+    (rec.records||[]).forEach(r=>{
+      if(!summary[r.name]) summary[r.name] = {cohort:r.cohort, total:0, days:0};
+      summary[r.name].total = Math.round((summary[r.name].total + r.credited)*100)/100;
+      summary[r.name].days += 1;
+    });
+  });
+  return summary;
+}
+function computeParticipantStatus(totalHours, elapsedScheduled){
+  const required = PROGRAM_TOTAL_HOURS*0.9;
+  const remaining = PROGRAM_TOTAL_HOURS - elapsedScheduled;
+  const maxPossible = totalHours + remaining;
+  const rate = elapsedScheduled>0 ? totalHours/elapsedScheduled : 1;
+  if(maxPossible < required) return {tier:'수료기준미달', color:'var(--danger)', bg:'#FCEBEA'};
+  if(rate >= 0.9) return {tier:'우수', color:'var(--ok)', bg:'#EAF6F0'};
+  if(rate >= 0.8) return {tier:'저조', color:'var(--amber-deep)', bg:'#FFF3E6'};
+  return {tier:'위험', color:'var(--danger)', bg:'#FCEBEA'};
+}
+
+/* ============ 출석 데이터 누락 점검 (최근 7회 일정 기준) ============ */
+function checkAttendanceGaps(){
+  const todayIso = new Date().toISOString().slice(0,10);
+  const pastEntries = state.calendarEntries.filter(e=>e.date<todayIso).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7);
+  const gaps = [];
+  pastEntries.forEach(entry=>{
+    const dayRecords = state.attendance.filter(a=>a.date===entry.date);
+    const coveredCohorts = new Set();
+    dayRecords.forEach(d=>(d.records||[]).forEach(r=>{ if(r.cohort) coveredCohorts.add(r.cohort); }));
+    const needsBoth = entry.label==='피지컬AI 직무훈련';
+    if(dayRecords.length===0){
+      gaps.push({date:entry.date, label:entry.label, missing:'전체'});
+    } else if(needsBoth && !(coveredCohorts.has('basic') && coveredCohorts.has('adv'))){
+      gaps.push({date:entry.date, label:entry.label, missing: coveredCohorts.has('basic') ? '심화반' : '기초반'});
+    }
+  });
+  return gaps.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function renderAttendanceGapBanner(){
+  if(!(state.profile&&state.profile.isMaster)) return '';
+  const gaps = checkAttendanceGaps();
+  if(!gaps.length) return '';
+  return `
+  <div class="card" style="border-color:var(--danger);background:#FFFBFA;margin-bottom:14px;">
+    <div style="font-weight:700;color:var(--danger);font-family:'Space Grotesk',sans-serif;margin-bottom:6px;">⚠ 출석 데이터 누락 감지 (${gaps.length}건)</div>
+    <div style="font-size:12.5px;color:var(--ink-soft);line-height:1.7;">
+      ${gaps.map(g=>`· ${fmtDate(g.date)} <b>${esc(g.label)}</b> — ${g.missing==='전체'?'출석 파일이 아직 등록되지 않았습니다':g.missing+' 출석 파일이 아직 등록되지 않았습니다'}`).join('<br>')}
+    </div>
+    <div style="margin-top:8px;"><span class="linklike" data-goto="members">회원관리에서 업로드하기 →</span></div>
+  </div>`;
+}
+
+function computeProgress(){
+  const todayIso = new Date().toISOString().slice(0,10);
+  let completed = 0;
+  let nextEntry = null;
+  let todayEntry = null;
+  for(const entry of state.calendarEntries){
+    if(entry.date < todayIso){ completed += entry.hours; }
+    else if(entry.date > todayIso && !nextEntry){ nextEntry = entry; }
+    if(entry.date === todayIso){ todayEntry = entry; }
+  }
+  completed = Math.min(PROGRAM_TOTAL_HOURS, Math.round(completed*10)/10);
+  const percent = Math.round((completed/PROGRAM_TOTAL_HOURS)*1000)/10;
+  return {completed, total: PROGRAM_TOTAL_HOURS, percent, next: nextEntry, today: todayEntry};
+}
+
+function dDayLabel(dateIso){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const target = new Date(dateIso+'T00:00:00');
+  const diffDays = Math.round((target-today)/86400000);
+  if(diffDays===0) return '오늘';
+  if(diffDays===1) return '내일';
+  if(diffDays>1) return `D-${diffDays}`;
+  return `D+${Math.abs(diffDays)}`;
+}
+
+function fmtHours(h){
+  return (Math.round(h*10)/10).toString().replace(/\.0$/,'');
+}
+
+function sessionDetailLine(entry){
+  const weekday = ['일','월','화','수','목','금','토'][new Date(entry.date+'T00:00:00').getDay()];
+  const timePart = entry.time ? `${entry.time}(${fmtHours(entry.hours)}시간)` : `종일 자율진행 (${fmtHours(entry.hours)}시간 배정)`;
+  return `${fmtDate(entry.date)} (${weekday}) · ${timePart}`;
+}
+
+function renderTodaySessionCard(progress){
+  if(!progress.today) return '';
+  const n = progress.today;
+  return `
+  <div class="card ticked" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+    <span class="tick-tr"></span><span class="tick-br"></span>
+    <div style="background:var(--ok);color:#fff;padding:10px 16px;border-radius:2px;text-align:center;min-width:76px;">
+      <div class="mono" style="font-size:13px;font-weight:700;">진행 중</div>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <div class="page-eyebrow" style="margin-bottom:2px;color:var(--ok);">현재 진행 중</div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15.5px;">${esc(n.label)}</div>
+      <div class="mono" style="font-size:12px;color:var(--ink-soft);margin-top:2px;">${sessionDetailLine(n)}</div>
+    </div>
+  </div>`;
+}
+
+function renderNextSessionCard(progress){
+  if(!progress.next){
+    return `<div class="card"><div class="empty"><div class="em-title">남은 일정이 없습니다</div>모든 캘린더 일정이 종료되었습니다.</div></div>`;
+  }
+  const n = progress.next;
+  return `
+  <div class="card ticked" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+    <span class="tick-tr"></span><span class="tick-br"></span>
+    <div style="background:var(--blueprint);color:#fff;padding:10px 16px;border-radius:2px;text-align:center;min-width:76px;">
+      <div class="mono" style="font-size:16px;font-weight:700;">${esc(dDayLabel(n.date))}</div>
+    </div>
+    <div style="flex:1;min-width:200px;">
+      <div class="page-eyebrow" style="margin-bottom:2px;">다음 교육 일정</div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15.5px;">${esc(n.label)}</div>
+      <div class="mono" style="font-size:12px;color:var(--ink-soft);margin-top:2px;">${sessionDetailLine(n)}</div>
+    </div>
+    <span class="linklike" data-goto="schedule">달력에서 보기 →</span>
+  </div>`;
+}
+
+function renderMyAttendanceCard(progress){
+  if(!state.profile || state.profile.isMaster) return '';
+  const name = state.profile.name;
+  if(!ROSTER_ALL.includes(name)){
+    return `
+    <div class="card">
+      <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:6px;">나의 참여시간</div>
+      <div style="font-size:12.5px;color:var(--ink-soft);">가입하신 이름(${esc(name)})이 참여자 명단과 일치하지 않아 출석 정보를 표시할 수 없습니다. 명단에 등록된 이름과 정확히 같은지 확인해주시거나 운영진에게 문의해주세요.</div>
+    </div>`;
+  }
+  const summary = computeAttendanceSummary();
+  const my = summary[name] || {total:0, days:0};
+  const elapsed = progress.completed;
+  const status = computeParticipantStatus(my.total, elapsed);
+  const required = PROGRAM_TOTAL_HOURS*0.9;
+  const remainNeeded = Math.max(0, Math.round((required - my.total)*10)/10);
+  let msg;
+  if(status.tier==='수료기준미달'){
+    msg = `남은 일정을 모두 참여해도 수료 기준(180시간)에 도달할 수 없습니다. 운영진과 상담해주세요.`;
+  } else if(remainNeeded<=0){
+    msg = `이미 수료 기준(180시간)을 충족했습니다. 계속 잘 참여해주세요!`;
+  } else {
+    msg = `앞으로 ${fmtHours(remainNeeded)}시간 더 참여하지 않으면 수료가 어려울 수 있습니다.`;
+  }
+  return `
+  <div class="card ticked">
+    <span class="tick-tr"></span><span class="tick-br"></span>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;">나의 참여시간</div>
+      <span class="tag" style="background:${status.bg};color:${status.color};font-weight:700;">${status.tier}</span>
+    </div>
+    <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px;">
+      <span class="mono" style="font-size:24px;font-weight:700;color:var(--blueprint);">${fmtHours(my.total)}H</span>
+      <span style="font-size:12.5px;color:var(--ink-soft);">/ 지금까지 진행된 ${fmtHours(elapsed)}H 중 참여</span>
+    </div>
+    <div class="progress-track" style="margin-bottom:10px;">
+      <div class="progress-fill" style="width:${elapsed>0?Math.min(100,Math.round(my.total/elapsed*100)):0}%; background:${status.color};"></div>
+    </div>
+    <div style="font-size:12.5px;color:${status.tier==='우수'?'var(--ink-soft)':status.color};font-weight:${status.tier==='우수'?'400':'600'};">${msg}</div>
+    <div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">수료 기준: 전체 200시간의 90%(180시간) 이상 참여 · 출석 기록은 Zoom 접속기록 기준으로 관리자가 등록합니다.</div>
+  </div>`;
+}
+
+const state = {
+  profile: null,          // {username, name, cohort, isMaster}
+  session: null,          // {username}
+  accounts: [],           // participant accounts
+  cohortView: 'basic',
+  page: 'home',
+  notices: [],
+  assignments: [],
+  videos: [],
+  qna: [],
+  materials: [],         // 강의자료
+  faqs: [],              // FAQ (관리자 작성)
+  contact: null,         // 문의처 (단일 문서)
+  leavePolicy: '',       // 공가기준 (관리자 편집)
+  attendance: [],        // Zoom 출석 처리 결과 [{date, meetingId, label, hours, records, unmatched}]
+  calendarEntries: [],   // 교육일정 캘린더 (관리자 편집 가능)
+  attendanceUpload: null,// 업로드 미리보기용 임시 데이터
+  submissions: [],        // shared: [{id, assignmentId, username, name, cohort, done, date}]
+  mySubs: {},
+  loading: true,
+  sidebarOpen: false,
+  calYear: null,
+  calMonth: null, // 0-11
+  modal: null,
+  authTab: 'login',
+  authError: '',
+  storageUnavailable: false,
+};
+
+function cohortLabel(c){
+  if(c==='basic') return '기초반 (비전공자)';
+  if(c==='adv') return '심화반 (전공자)';
+  return '전체 공통';
+}
+function cohortTagHTML(c){
+  if(c==='basic') return `<span class="tag tag-basic">기초반</span>`;
+  if(c==='adv') return `<span class="tag tag-adv">심화반</span>`;
+  return `<span class="tag tag-all">전체</span>`;
+}
+function fmtDate(d){
+  try{ const dt = new Date(d); return dt.toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'}); }
+  catch(e){ return d; }
+}
+function esc(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* ============ DATA LOAD ============ */
+// 공지/과제/영상 등 콘텐츠만 불러옵니다. (accounts, session은 건드리지 않음 - 로그인/가입 직후 재호출 시
+// 방금 메모리에 반영한 계정·세션 정보를 storage 재조회로 덮어써서 초기화되는 문제를 방지하기 위함)
+async function loadContent(){
+  state.notices = (await sGet('notices', true)) || [];
+  state.assignments = (await sGet('assignments', true)) || [];
+  state.videos = (await sGet('videos', true)) || [];
+  state.qna = (await sGet('qna', true)) || [];
+  state.materials = (await sGet('materials', true)) || [];
+  state.faqs = (await sGet('faqs', true)) || [];
+  state.contact = await sGet('contact', true);
+  state.leavePolicy = (await sGet('leavePolicy', true)) || '';
+  state.attendance = (await sGet('attendance', true)) || [];
+  if(state.attendance.length===0){ await seedAttendance(); state.attendance = (await sGet('attendance', true)) || []; }
+  state.calendarEntries = (await sGet('calendarEntries', true)) || [];
+  if(state.calendarEntries.length===0){ await seedCalendarEntries(); state.calendarEntries = (await sGet('calendarEntries', true)) || []; }
+  state.submissions = (await sGet('submissions', true)) || [];
+
+  // seed sample content independently per collection (only if that collection is empty)
+  if(state.notices.length===0){ await seedSampleData(); state.notices = (await sGet('notices', true)) || []; }
+  if(state.assignments.length===0){ await seedAssignments(); state.assignments = (await sGet('assignments', true)) || []; }
+  if(state.videos.length===0){ await seedVideos(); state.videos = (await sGet('videos', true)) || []; }
+  if(state.materials.length===0){ await seedMaterials(); state.materials = (await sGet('materials', true)) || []; }
+  if(state.faqs.length===0){ await seedFaqs(); state.faqs = (await sGet('faqs', true)) || []; }
+  if(!state.contact){ await seedContact(); state.contact = await sGet('contact', true); }
+}
+
+// 현재 state.session / state.accounts (메모리 상의 값)을 기준으로 프로필을 도출합니다.
+function deriveProfile(){
+  state.profile = null;
+  if(state.session){
+    if(state.session.username === MASTER_USERNAME){
+      state.profile = {username: MASTER_USERNAME, name:'운영자 (etedu)', cohort:'all', isMaster:true};
+    } else {
+      const acc = state.accounts.find(a=>a.username===state.session.username);
+      if(acc) state.profile = {...acc, isMaster:false};
+      else { state.session = null; sDel('session', false); } // 탈퇴 처리된 계정이면 자동 로그아웃
+    }
+  }
+
+  state.mySubs = {};
+  if(state.profile && !state.profile.isMaster){
+    state.submissions.filter(s=>s.username===state.profile.username).forEach(s=>{ state.mySubs[s.assignmentId] = s; });
+    state.cohortView = state.profile.cohort;
+  }
+}
+
+// 최초 페이지 접속 시: accounts/session을 storage에서 새로 불러오고 콘텐츠도 로드합니다.
+async function loadAll(){
+  state.accounts = (await sGet('accounts', true)) || [];
+  state.session = await sGet('session', false);
+  await loadContent();
+  deriveProfile();
+  state.loading = false;
+  render();
+}
+
+async function seedSampleData(){
+  const notices = [
+    {id:uid(), cohort:'all', title:'교육 포털 오픈 안내', body:'청년 피지컬AI 일경험 프로젝트 참여자 여러분, 환영합니다.\n이곳에서 공지 확인, 교육일정, 강의자료, 과제 제출, 교육영상 복습, QnA, 문의처, FAQ를 이용하실 수 있습니다.', date:new Date().toISOString()},
+    {id:uid(), cohort:'all', title:'전체 교육시간 안내 (200시간)', body:'본 프로그램은 3개월간 총 200시간으로 운영됩니다.\n- 피지컬AI 직무훈련 120시간(온라인)\n- 현직자 특강 8시간\n- 기업 과제 오리엔테이션 4시간\n- 기업 과제 기반 프로젝트 40시간\n- 기업 멘토링·기업탐방 15시간\n- 성과공유회 4시간\n- 취업 교육 및 컨설팅 7시간\n(사전 오리엔테이션 2시간 별도)', date:new Date(Date.now()-3600000).toISOString()},
+  ];
+  await sSet('notices', notices, true);
+}
+async function seedAssignments(){
+  const assignments = [
+    {id:uid(), cohort:'basic', week:'전체', title:'과제 제출 (기초반)', dueDate:new Date(Date.now()+14*86400000).toISOString(), driveLink:'https://drive.google.com/drive/folders/1VESiwaUGO-xxBkhxddYbJPf4-4lIFDM1?usp=sharing', note:'회차별 과제 파일을 안내된 형식에 맞춰 업로드해주세요.'},
+    {id:uid(), cohort:'adv', week:'전체', title:'과제 제출 (심화반)', dueDate:new Date(Date.now()+14*86400000).toISOString(), driveLink:'https://drive.google.com/drive/folders/1VESiwaUGO-xxBkhxddYbJPf4-4lIFDM1?usp=sharing', note:'회차별 과제 파일을 안내된 형식에 맞춰 업로드해주세요.'},
+  ];
+  await sSet('assignments', assignments, true);
+}
+async function seedVideos(){
+  const videos = [
+    {id:uid(), cohort:'basic', week:'전체', title:'교육영상 (기초반)', link:'https://drive.google.com/drive/folders/1B4FVF-I5m0usgCUdCVgA4pvzLCGRFolk?usp=sharing', note:'', date:new Date().toISOString()},
+    {id:uid(), cohort:'adv', week:'전체', title:'교육영상 (심화반)', link:'https://drive.google.com/drive/folders/1H8SefVgcxeYM4jOE1TDZ6II9Mfg_8aYC?usp=sharing', note:'', date:new Date().toISOString()},
+  ];
+  await sSet('videos', videos, true);
+}
+async function seedMaterials(){
+  const materials = [
+    {id:uid(), cohort:'basic', week:'전체', title:'강의자료 (기초반)', link:'https://drive.google.com/drive/folders/1S3_WRoVjVHntmQW7We3UcPIXnrX28bl-?usp=sharing', note:'', date:new Date().toISOString()},
+    {id:uid(), cohort:'adv', week:'전체', title:'강의자료 (심화반)', link:'https://drive.google.com/drive/folders/1QqEIY7y65aZDreEoQoSREQqj2B9bbVnJ?usp=sharing', note:'', date:new Date().toISOString()},
+  ];
+  await sSet('materials', materials, true);
+}
+async function seedFaqs(){
+  const faqs = [
+    {id:uid(), q:'프로그램은 어떤 방식으로 진행되나요?', a:'피지컬AI 직무훈련, 현직자 특강, 기업 과제 오리엔테이션, 팀 프로젝트, 기업 멘토링·탐방, 성과공유회, 취업 교육 및 컨설팅 등으로 구성됩니다.\n\n직무훈련과 특강은 주로 온라인으로 진행되며, 기업 과제 OT·기업탐방·성과공유회 등 일부 일정은 대면 또는 온·오프라인 혼합 방식으로 진행됩니다.', date:new Date(Date.now()-3000).toISOString()},
+    {id:uid(), q:'기초 트랙과 심화 트랙은 어떻게 다른가요?', a:'기초 트랙은 비전공자, AI·SW 학습자, 직무 전환 희망자를 주요 대상으로 합니다.\n전공이나 사전 기술 수준은 필수 요건이 아니며, Python·GitHub·AI 도구·센서 및 장비 활용 등을 단계적으로 학습합니다.\n\n심화 트랙은 관련 전공자 또는 일정 수준의 기술 경험이 있는 참여자를 대상으로 보다 심화된 로봇·AI 알고리즘과 프로젝트 수행 역량을 다루는 방식으로 운영됩니다.\n\n두 트랙은 수준별 직무훈련 후 혼합 팀을 구성하여 프로젝트를 수행하도록 계획되어 있습니다.', date:new Date(Date.now()-2000).toISOString()},
+    {id:uid(), q:'대면 활동 시 거리가 멀어 이동에 어려움이 있습니다. 교통비 지원이 가능한가요?', a:'네 가능합니다.\n\n대면 활동(OT, 기업탐방 등)시 1회 당 최대 10만원까지 지원가능합니다.\n단, 타 지역간 거리로 인한 격차를 줄이기 위함이 위주로 기차, 비행기, 고속버스 등의 교통비만 지원이 가능합니다. (시내버스, 지하철 제외)', date:new Date(Date.now()-1000).toISOString()},
+  ];
+  await sSet('faqs', faqs, true);
+}
+async function seedContact(){
+  const contact = {
+    kakaoLabel:'카카오톡 오픈채팅', kakaoLink:'https://open.kakao.com/o/sjpPwz3h',
+    email:'dongkyu@etedu.co.kr', emailLabel:'행정·수당·증빙 문의',
+    phone:'02-6956-9054',
+    formLink:'',
+    note:'프로젝트·과제 관련 문의는 오픈채팅방을 이용해주시면 빠르게 답변드립니다. 지원금·증빙·수료 기준 등 행정 문의는 이메일 또는 전화로 남겨주세요.'
+  };
+  await sSet('contact', contact, true);
+}
+
+async function seedAttendance(){
+  const records = [{"date":"2026-08-03","meetingId":"87800273653","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"여해동","cohort":"basic","minutes":409,"lastLeave":"16:36","credited":6},{"name":"김지훈","cohort":"basic","minutes":407,"lastLeave":"16:37","credited":6},{"name":"김시진","cohort":"basic","minutes":408,"lastLeave":"16:38","credited":6},{"name":"백경률","cohort":"basic","minutes":347,"lastLeave":"16:38","credited":6},{"name":"이윤정","cohort":"basic","minutes":404,"lastLeave":"16:36","credited":6},{"name":"최현수","cohort":"basic","minutes":334,"lastLeave":"16:36","credited":6},{"name":"조은수","cohort":"basic","minutes":399,"lastLeave":"16:36","credited":6},{"name":"박창진","cohort":"basic","minutes":361,"lastLeave":"16:36","credited":6}],"unmatched":["박호근 (장영란)","백경률/국민대학교/학사과정","신재환 (이티에듀)","오재빈","오재빈 (Zoom 사용자)","오재빈 (오재진)","이티에듀_운영사무국 (이티에듀)","이티에듀_임동규","이티에듀_임동규 (동규 임)"]},{"date":"2026-08-04","meetingId":"87800273653","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"김시진","cohort":"basic","minutes":417,"lastLeave":"16:46","credited":6},{"name":"조은수","cohort":"basic","minutes":415,"lastLeave":"16:45","credited":6},{"name":"이윤정","cohort":"basic","minutes":386,"lastLeave":"16:45","credited":6},{"name":"김지훈","cohort":"basic","minutes":413,"lastLeave":"16:45","credited":6},{"name":"여해동","cohort":"basic","minutes":410,"lastLeave":"16:45","credited":6},{"name":"최현수","cohort":"basic","minutes":335,"lastLeave":"16:45","credited":6},{"name":"이휘향","cohort":"basic","minutes":310,"lastLeave":"15:14","credited":5.17},{"name":"백경률","cohort":"basic","minutes":315,"lastLeave":"16:45","credited":6},{"name":"박창진","cohort":"basic","minutes":228,"lastLeave":"14:57","credited":3.8}],"unmatched":["신재환","신재환 (이티에듀)","이티에듀_운영사무국 (이티에듀)"]},{"date":"2026-08-05","meetingId":"87800273653","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"김지훈","cohort":"basic","minutes":418,"lastLeave":"16:47","credited":6},{"name":"조은수","cohort":"basic","minutes":417,"lastLeave":"16:45","credited":6},{"name":"이윤정","cohort":"basic","minutes":357,"lastLeave":"16:45","credited":6},{"name":"김시진","cohort":"basic","minutes":234,"lastLeave":"13:49","credited":3.9},{"name":"최현수","cohort":"basic","minutes":368,"lastLeave":"16:45","credited":6},{"name":"박창진","cohort":"basic","minutes":69,"lastLeave":"14:17","credited":1.16},{"name":"여해동","cohort":"basic","minutes":408,"lastLeave":"16:45","credited":6},{"name":"백경률","cohort":"basic","minutes":341,"lastLeave":"16:45","credited":6}],"unmatched":["신재환 (이티에듀)","이티에듀","이티에듀_운영사무국 (이티에듀)"]},{"date":"2026-08-06","meetingId":"87800273653","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"김지훈","cohort":"basic","minutes":417,"lastLeave":"16:48","credited":6},{"name":"이윤정","cohort":"basic","minutes":350,"lastLeave":"16:48","credited":6},{"name":"조은수","cohort":"basic","minutes":415,"lastLeave":"16:48","credited":6},{"name":"김시진","cohort":"basic","minutes":304,"lastLeave":"16:04","credited":6},{"name":"이휘향","cohort":"basic","minutes":175,"lastLeave":"15:09","credited":2.92},{"name":"최현수","cohort":"basic","minutes":335,"lastLeave":"16:48","credited":6},{"name":"백경률","cohort":"basic","minutes":369,"lastLeave":"16:48","credited":6},{"name":"여해동","cohort":"basic","minutes":406,"lastLeave":"16:48","credited":6}],"unmatched":["신재환 (이티에듀)","이티에듀_운영사무국 (이티에듀)"]},{"date":"2026-08-07","meetingId":"87800273653","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"이윤정","cohort":"basic","minutes":340,"lastLeave":"16:42","credited":6},{"name":"김지훈","cohort":"basic","minutes":400,"lastLeave":"16:33","credited":6},{"name":"조은수","cohort":"basic","minutes":418,"lastLeave":"16:51","credited":6},{"name":"김시진","cohort":"basic","minutes":394,"lastLeave":"16:32","credited":6},{"name":"최현수","cohort":"basic","minutes":363,"lastLeave":"17:09","credited":6},{"name":"이휘향","cohort":"basic","minutes":20,"lastLeave":"10:19","credited":0.33},{"name":"여해동","cohort":"basic","minutes":420,"lastLeave":"17:00","credited":6},{"name":"백경률","cohort":"basic","minutes":396,"lastLeave":"16:39","credited":6}],"unmatched":["신재환","신재환 (이티에듀)","이티에듀_운영사무국 (이티에듀)"]},{"date":"2026-08-08","meetingId":"88331150268","label":"현직자 특강","hours":2,"records":[{"name":"이동혁","cohort":"adv","minutes":139,"lastLeave":"12:00","credited":2},{"name":"조윤주","cohort":"adv","minutes":137,"lastLeave":"12:00","credited":2},{"name":"박경국","cohort":"adv","minutes":135,"lastLeave":"12:00","credited":2},{"name":"조은수","cohort":"basic","minutes":132,"lastLeave":"12:00","credited":2},{"name":"김별이","cohort":"adv","minutes":131,"lastLeave":"12:00","credited":2},{"name":"이윤정","cohort":"basic","minutes":131,"lastLeave":"12:00","credited":2},{"name":"권형준","cohort":"adv","minutes":107,"lastLeave":"12:02","credited":1.78},{"name":"이휘향","cohort":"basic","minutes":129,"lastLeave":"12:00","credited":2},{"name":"이한빈","cohort":"adv","minutes":129,"lastLeave":"12:00","credited":2},{"name":"여도훈","cohort":"adv","minutes":130,"lastLeave":"12:02","credited":2},{"name":"송승호","cohort":"adv","minutes":124,"lastLeave":"12:01","credited":2},{"name":"육도헌","cohort":"adv","minutes":125,"lastLeave":"12:00","credited":2},{"name":"김지훈","cohort":"basic","minutes":124,"lastLeave":"12:00","credited":2},{"name":"백경률","cohort":"basic","minutes":122,"lastLeave":"12:00","credited":2},{"name":"최현수","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"여해동","cohort":"basic","minutes":119,"lastLeave":"12:00","credited":1.99},{"name":"박정욱","cohort":"adv","minutes":119,"lastLeave":"12:00","credited":1.99}],"unmatched":["'- (사용자)","이티에듀","이티에듀_운영사무국 (이티에듀)","크론_Ryan Kim (Ryan Kim)","한국피지컬AI협회_이성규 (이성규)"]},{"date":"2026-07-29","meetingId":"89073728410","label":"전체 OT","hours":2,"records":[{"name":"김시진","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"김지훈","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"박창진","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"백경률","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"이윤정","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"이휘향","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"조은수","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"최현수","cohort":"basic","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"김별이","cohort":"adv","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"박경국","cohort":"adv","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"박정욱","cohort":"adv","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"송승호","cohort":"adv","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"여도훈","cohort":"adv","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"이동혁","cohort":"adv","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"이한빈","cohort":"adv","minutes":120,"lastLeave":"12:00","credited":2.0},{"name":"조윤주","cohort":"adv","minutes":120,"lastLeave":"12:00","credited":2.0}],"unmatched":[]},{"date":"2026-08-03","meetingId":"89073728410","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"여도훈","cohort":"adv","minutes":446,"lastLeave":"16:54","credited":6},{"name":"박정욱","cohort":"adv","minutes":441,"lastLeave":"16:51","credited":6},{"name":"김별이","cohort":"adv","minutes":421,"lastLeave":"16:51","credited":6},{"name":"박경국","cohort":"adv","minutes":425,"lastLeave":"16:54","credited":6},{"name":"조윤주","cohort":"adv","minutes":422,"lastLeave":"16:51","credited":6},{"name":"이한빈","cohort":"adv","minutes":365,"lastLeave":"16:51","credited":6},{"name":"이동혁","cohort":"adv","minutes":418,"lastLeave":"16:51","credited":6},{"name":"송승호","cohort":"adv","minutes":417,"lastLeave":"16:53","credited":6},{"name":"권형준","cohort":"adv","minutes":375,"lastLeave":"16:53","credited":6}],"unmatched":["이티에듀","이티에듀_운영사무국","이티에듀_운영사무국 (이티에듀사업본부)"]},{"date":"2026-08-04","meetingId":"89073728410","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"조윤주","cohort":"adv","minutes":423,"lastLeave":"16:50","credited":6},{"name":"박정욱","cohort":"adv","minutes":424,"lastLeave":"16:50","credited":6},{"name":"여도훈","cohort":"adv","minutes":426,"lastLeave":"16:53","credited":6},{"name":"김별이","cohort":"adv","minutes":422,"lastLeave":"16:50","credited":6},{"name":"박경국","cohort":"adv","minutes":363,"lastLeave":"16:53","credited":6},{"name":"이동혁","cohort":"adv","minutes":420,"lastLeave":"16:50","credited":6},{"name":"송승호","cohort":"adv","minutes":418,"lastLeave":"16:53","credited":6},{"name":"이한빈","cohort":"adv","minutes":343,"lastLeave":"16:50","credited":6},{"name":"권형준","cohort":"adv","minutes":345,"lastLeave":"16:52","credited":6}],"unmatched":["이티에듀","이티에듀_운영사무국 (이티에듀사업본부)"]},{"date":"2026-08-05","meetingId":"89073728410","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"이한빈","cohort":"adv","minutes":426,"lastLeave":"16:51","credited":6},{"name":"조윤주","cohort":"adv","minutes":423,"lastLeave":"16:51","credited":6},{"name":"박경국","cohort":"adv","minutes":423,"lastLeave":"16:52","credited":6},{"name":"송승호","cohort":"adv","minutes":357,"lastLeave":"16:51","credited":6},{"name":"김별이","cohort":"adv","minutes":419,"lastLeave":"16:51","credited":6},{"name":"이동혁","cohort":"adv","minutes":417,"lastLeave":"16:51","credited":6},{"name":"여도훈","cohort":"adv","minutes":417,"lastLeave":"16:52","credited":6},{"name":"박정욱","cohort":"adv","minutes":368,"lastLeave":"16:51","credited":6},{"name":"권형준","cohort":"adv","minutes":295,"lastLeave":"16:51","credited":6}],"unmatched":["이티에듀","이티에듀 운영사무국","이티에듀 운영사무국 (이티에듀사업본부)"]},{"date":"2026-08-06","meetingId":"89073728410","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"조윤주","cohort":"adv","minutes":426,"lastLeave":"16:50","credited":6},{"name":"이한빈","cohort":"adv","minutes":345,"lastLeave":"16:50","credited":6},{"name":"여도훈","cohort":"adv","minutes":421,"lastLeave":"16:51","credited":6},{"name":"박정욱","cohort":"adv","minutes":420,"lastLeave":"16:50","credited":6},{"name":"박경국","cohort":"adv","minutes":420,"lastLeave":"16:50","credited":6},{"name":"이동혁","cohort":"adv","minutes":418,"lastLeave":"16:50","credited":6},{"name":"김별이","cohort":"adv","minutes":418,"lastLeave":"16:51","credited":6},{"name":"권형준","cohort":"adv","minutes":333,"lastLeave":"16:51","credited":6},{"name":"육도헌","cohort":"adv","minutes":153,"lastLeave":"16:51","credited":6}],"unmatched":["이티에듀","이티에듀 운영사무국 (이티에듀사업본부)"]},{"date":"2026-08-07","meetingId":"89073728410","label":"피지컬AI 직무훈련","hours":6,"records":[{"name":"이동혁","cohort":"adv","minutes":430,"lastLeave":"16:52","credited":6},{"name":"조윤주","cohort":"adv","minutes":424,"lastLeave":"16:50","credited":6},{"name":"김별이","cohort":"adv","minutes":426,"lastLeave":"16:50","credited":6},{"name":"박경국","cohort":"adv","minutes":420,"lastLeave":"16:51","credited":6},{"name":"여도훈","cohort":"adv","minutes":354,"lastLeave":"16:52","credited":6},{"name":"이한빈","cohort":"adv","minutes":333,"lastLeave":"16:51","credited":6},{"name":"송승호","cohort":"adv","minutes":349,"lastLeave":"16:52","credited":6},{"name":"박정욱","cohort":"adv","minutes":412,"lastLeave":"16:50","credited":6},{"name":"권형준","cohort":"adv","minutes":276,"lastLeave":"16:52","credited":6}],"unmatched":["이티에듀","이티에듀 운영사무국 (이티에듀사업본부)"]}];
+  await sSet('attendance', records, true);
+}
+async function seedCalendarEntries(){
+  await sSet('calendarEntries', PROGRAM_CALENDAR_SEED, true);
+}
+
+/* ============ RENDER ROOT ============ */
+function render(){
+  const app = document.getElementById('app');
+  if(state.storageUnavailable){
+    app.innerHTML = `
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--paper);">
+      <div class="ticked" style="background:#fff;max-width:480px;padding:28px 26px;">
+        <span class="tick-tr"></span><span class="tick-br"></span>
+        <div class="brand-eyebrow" style="color:var(--danger);">Firebase 설정 필요</div>
+        <div class="display" style="font-size:19px;font-weight:700;margin:6px 0 12px;">아직 데이터베이스 연결이 안 되어 있어요</div>
+        <div style="font-size:13px;color:var(--ink-soft);line-height:1.7;">
+          이 포털은 Firebase(무료 데이터베이스)에 연결해야 회원가입·공지·과제 등이 저장됩니다.<br><br>
+          index.html 파일 상단의 <code class="mono" style="background:var(--paper-dim);padding:2px 5px;">firebaseConfig</code> 값을
+          아직 예시 그대로 두신 것 같아요.<br><br>
+          README.md의 안내를 따라 Firebase 프로젝트를 만들고, 발급받은 설정값을 붙여넣은 뒤 파일을 다시 열어주세요.
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+  if(state.loading){
+    app.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:'JetBrains Mono',monospace;color:#123453;">불러오는 중…</div>`;
+    return;
+  }
+  if(!state.profile){
+    app.innerHTML = renderAuth();
+    bindAuth();
+    return;
+  }
+  app.innerHTML = renderShell();
+  bindShell();
+}
+
+/* ============ AUTH (로그인 / 회원가입) ============ */
+function renderAuth(){
+  const isLogin = state.authTab==='login';
+  return `
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--blueprint),var(--blueprint-deep));
+    background-image:linear-gradient(180deg,var(--blueprint),var(--blueprint-deep)),repeating-linear-gradient(0deg,var(--grid-line) 0 1px,transparent 1px 30px),repeating-linear-gradient(90deg,var(--grid-line) 0 1px,transparent 1px 30px);
+    padding:20px;">
+    <div class="ticked" style="background:#fff;max-width:420px;width:100%;padding:32px 30px;">
+      <span class="tick-tr"></span><span class="tick-br"></span>
+      <div class="brand-eyebrow" style="color:var(--amber-deep);">YOUTH PHYSICAL AI PROGRAM</div>
+      <div class="display" style="font-size:22px;font-weight:700;margin:6px 0 16px;">청년 피지컬AI 일경험 프로젝트</div>
+
+      <div class="auth-tabs">
+        <div class="auth-tab ${isLogin?'active':''}" data-authtab="login">로그인</div>
+        <div class="auth-tab ${!isLogin?'active':''}" data-authtab="signup">회원가입</div>
+      </div>
+
+      ${isLogin ? `
+        <div class="field"><label class="f-label">아이디</label><input type="text" id="au-id" placeholder="아이디"></div>
+        <div class="field"><label class="f-label">비밀번호</label><input type="password" id="au-pw" placeholder="비밀번호"></div>
+        <div class="auth-err">${state.authError||''}</div>
+        <button class="btn btn-primary" id="au-login-btn" style="width:100%;justify-content:center;margin-top:6px;">로그인</button>
+      ` : `
+        <div class="field"><label class="f-label">아이디</label><input type="text" id="au-id" placeholder="영문/숫자 아이디"></div>
+        <div class="field"><label class="f-label">비밀번호</label><input type="password" id="au-pw" placeholder="비밀번호"></div>
+        <div class="field"><label class="f-label">이름</label><input type="text" id="au-name" placeholder="예: 홍길동"></div>
+        <div class="field">
+          <label class="f-label">소속 기수 / 반</label>
+          <select id="au-cohort">
+            <option value="basic">1기 기초반 (비전공자)</option>
+            <option value="adv">1기 심화반 (전공자)</option>
+          </select>
+        </div>
+        <div class="auth-err">${state.authError||''}</div>
+        <button class="btn btn-primary" id="au-signup-btn" style="width:100%;justify-content:center;margin-top:6px;">가입하고 시작하기</button>
+      `}
+      <div style="font-size:11px;color:var(--ink-soft);margin-top:14px;line-height:1.5;">
+        * 아이디/비밀번호는 이 교육 포털 전용으로만 사용해주세요. 다른 서비스와 같은 비밀번호는 피해주시는 것이 안전합니다.
+      </div>
+    </div>
+  </div>`;
+}
+function bindAuth(){
+  document.querySelectorAll('[data-authtab]').forEach(t=>t.onclick=()=>{
+    state.authTab = t.dataset.authtab; state.authError=''; render();
+  });
+  const loginBtn = document.getElementById('au-login-btn');
+  if(loginBtn) loginBtn.onclick = async ()=>{
+    const id = document.getElementById('au-id').value.trim();
+    const pw = document.getElementById('au-pw').value;
+    if(!id||!pw){ state.authError='아이디와 비밀번호를 입력해주세요.'; render(); return; }
+    if(id===MASTER_USERNAME && pw===MASTER_PASSWORD){
+      state.session={username:MASTER_USERNAME};
+      await sSet('session', state.session, false);
+      state.loading=true; render();
+      await loadContent(); deriveProfile();
+      state.loading=false; render();
+      return;
+    }
+    let acc = state.accounts.find(a=>a.username===id && a.password===pw);
+    if(!acc){
+      // 최근에 다른 기기/세션에서 막 가입했을 가능성 대비, 저장소에서 한 번 더 최신 목록을 확인
+      const fresh = (await sGet('accounts', true)) || [];
+      state.accounts = fresh;
+      acc = fresh.find(a=>a.username===id && a.password===pw);
+    }
+    if(!acc){ state.authError='아이디 또는 비밀번호가 올바르지 않습니다.'; render(); return; }
+    state.session={username:id};
+    await sSet('session', state.session, false);
+    state.loading=true; render();
+    await loadContent(); deriveProfile();
+    state.loading=false; render();
+  };
+  const signupBtn = document.getElementById('au-signup-btn');
+  if(signupBtn) signupBtn.onclick = async ()=>{
+    const id = document.getElementById('au-id').value.trim();
+    const pw = document.getElementById('au-pw').value;
+    const name = document.getElementById('au-name').value.trim();
+    const cohort = document.getElementById('au-cohort').value;
+    if(!id||!pw||!name){ state.authError='모든 항목을 입력해주세요.'; render(); return; }
+    if(id===MASTER_USERNAME || state.accounts.some(a=>a.username===id)){ state.authError='이미 사용 중인 아이디입니다.'; render(); return; }
+    if(pw.length<4){ state.authError='비밀번호는 4자 이상으로 설정해주세요.'; render(); return; }
+
+    signupBtn.disabled = true; signupBtn.textContent = '가입 처리 중…';
+
+    const acc = {id:uid(), username:id, password:pw, name, cohort, createdAt:new Date().toISOString()};
+    const newAccounts = [...state.accounts, acc];
+    await sSet('accounts', newAccounts, true);
+
+    // 저장소 반영 지연(eventual consistency) 대비: 실제로 저장됐는지 재확인 후 진행
+    let confirmed = null;
+    for(let attempt=0; attempt<6; attempt++){
+      const latest = (await sGet('accounts', true)) || [];
+      if(latest.some(a=>a.username===id)){ confirmed = latest; break; }
+      await new Promise(r=>setTimeout(r, 400));
+    }
+    if(!confirmed){
+      state.authError='가입 처리가 지연되고 있습니다. 잠시 후 같은 아이디로 다시 시도해주세요.';
+      signupBtn.disabled = false; signupBtn.textContent = '가입하고 시작하기';
+      render();
+      return;
+    }
+    state.accounts = confirmed;
+    state.session = {username:id};
+    await sSet('session', state.session, false);
+    state.loading=true; render();
+    await loadContent(); deriveProfile();
+    state.loading=false; render();
+  };
+}
+
+/* ============ SHELL ============ */
+const NAV = [
+  {key:'home', label:'홈', idx:'00'},
+  {key:'notice', label:'공지사항', idx:'01'},
+  {key:'schedule', label:'교육일정', idx:'02'},
+  {key:'material', label:'강의자료', idx:'03'},
+  {key:'assignment', label:'과제 제출', idx:'04'},
+  {key:'video', label:'교육영상', idx:'05'},
+  {key:'criteria', label:'수료&공가기준', idx:'06'},
+  {key:'qna', label:'QnA', idx:'07'},
+  {key:'contact', label:'문의처', idx:'08'},
+  {key:'faq', label:'FAQ(자주묻는질문)', idx:'09'},
+];
+
+function renderShell(){
+  const isAdmin = !!state.profile.isMaster;
+  const nav = isAdmin ? [...NAV, {key:'members', label:'회원관리', idx:'05'}] : NAV;
+  const initials = state.profile.name.slice(0,1);
+  return `
+  <div class="sidebar ${state.sidebarOpen?'open':''}" id="sidebar">
+    <div class="brand">
+      <div class="brand-eyebrow">YOUTH PHYSICAL AI</div>
+      <div class="brand-title">일경험 프로젝트<br>교육 포털</div>
+      <div class="brand-sub">1기 · 총 200H (직무훈련 120H)</div>
+    </div>
+    ${isAdmin ? `
+    <div class="cohort-select">
+      <button class="cohort-btn ${state.cohortView==='basic'?'active':''}" data-cohort="basic">기초반</button>
+      <button class="cohort-btn ${state.cohortView==='adv'?'active':''}" data-cohort="adv">심화반</button>
+    </div>` : ''}
+    <nav class="mainnav">
+      ${nav.map(n=>`<div class="navitem ${state.page===n.key?'active':''}" data-page="${n.key}"><span class="idx">${n.idx}</span>${n.label}</div>`).join('')}
+    </nav>
+    <div class="sidebar-foot">${isAdmin?'MASTER ACCOUNT · etedu':'PARTICIPANT VIEW'}<br>PHYSICAL-AI // BATCH-01</div>
+  </div>
+  <div class="sidebar-overlay ${state.sidebarOpen?'show':''}" id="sidebar-overlay"></div>
+  <div class="main">
+    ${isAdmin?`<div class="admin-banner">■ 마스터 계정(etedu)입니다 — 공지/과제/영상 등록·삭제, 회원 관리가 가능합니다.</div>`:''}
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-ghost btn-sm" id="menu-toggle" style="display:none;">☰</button>
+        <div class="topbar-title">${nav.find(n=>n.key===state.page).label}</div>
+      </div>
+      <div class="topbar-user">
+        <span class="mono">${cohortLabel(state.cohortView)}</span>
+        <div class="avatar">${esc(initials)}</div>
+        <span>${esc(state.profile.name)} 님</span>
+        <button class="linklike" id="logout-btn">로그아웃</button>
+      </div>
+    </div>
+    <div class="content" id="content">
+      ${renderPage()}
+    </div>
+  </div>
+  ${state.modal ? renderModal() : ''}
+  `;
+}
+
+function renderPage(){
+  if(state.page==='home') return renderHome();
+  if(state.page==='notice') return renderNotice();
+  if(state.page==='schedule') return renderSchedule();
+  if(state.page==='material') return renderMaterial();
+  if(state.page==='assignment') return renderAssignment();
+  if(state.page==='video') return renderVideo();
+  if(state.page==='criteria') return renderCriteria();
+  if(state.page==='qna') return renderQna();
+  if(state.page==='contact') return renderContact();
+  if(state.page==='faq') return renderFaq();
+  if(state.page==='members') return renderMembers();
+  return '';
+}
+
+function scopedList(list){
+  return list.filter(x=>x.cohort==='all' || x.cohort===state.cohortView);
+}
+
+/* ============ HOME ============ */
+function renderHome(){
+  const notices = [...state.notices].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,3);
+  const assignments = scopedList(state.assignments).sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+  const upcoming = assignments.filter(a=>!state.mySubs[a.id]?.done).slice(0,3);
+  const videos = scopedList(state.videos);
+  const doneCount = assignments.filter(a=>state.mySubs[a.id]?.done).length;
+
+  const progress = computeProgress();
+  const r = 54, cx=64, cy=64;
+  const circumference = 2*Math.PI*r;
+  const dashOffset = circumference * (1 - progress.percent/100);
+  const nextText = progress.next ? `${fmtDate(progress.next.date)} · ${esc(progress.next.label)}` : '남은 일정이 없습니다';
+
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">DASHBOARD</div>
+    <div class="page-title">${esc(state.profile.name)}님, 안녕하세요.</div>
+    <div class="page-desc">3개월 총 200시간 과정 중 120시간은 실시간 Zoom 직무훈련으로 진행됩니다. 기초반·심화반 공통 캘린더 기준입니다.</div>
+  </div>
+
+  ${renderAttendanceGapBanner()}
+
+  <div class="card">
+    <div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap;">
+      <div style="position:relative;width:128px;height:128px;flex-shrink:0;">
+        <svg width="128" height="128" viewBox="0 0 128 128" style="transform:rotate(-90deg);">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--paper-dim)" stroke-width="12"/>
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--amber)" stroke-width="12"
+            stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}"
+            style="transition:stroke-dashoffset .6s ease;"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <div class="mono" style="font-size:20px;font-weight:700;color:var(--blueprint);">${progress.percent}%</div>
+          <div class="mono" style="font-size:10.5px;color:var(--ink-soft);">${progress.completed}H / ${progress.total}H</div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:200px;">
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;margin-bottom:6px;">전체 200시간 중 ${progress.completed}시간 진행</div>
+        <div style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;">
+          공식 교육 캘린더를 기준으로 매일 자동 업데이트됩니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  ${renderTodaySessionCard(progress)}
+  ${renderNextSessionCard(progress)}
+  ${renderMyAttendanceCard(progress)}
+
+  <div class="card-row" style="margin-bottom:18px;">
+    <div class="stat ticked"><span class="tick-tr"></span><span class="tick-br"></span>
+      <div class="stat-label">과제 제출</div>
+      <div class="stat-value">${doneCount} / ${assignments.length}</div>
+      <div class="stat-sub">완료 / 전체 과제</div>
+    </div>
+    <div class="stat ticked"><span class="tick-tr"></span><span class="tick-br"></span>
+      <div class="stat-label">등록된 교육영상</div>
+      <div class="stat-value">${videos.length}</div>
+      <div class="stat-sub">복습 가능한 영상 수</div>
+    </div>
+    <div class="stat ticked"><span class="tick-tr"></span><span class="tick-br"></span>
+      <div class="stat-label">전체 교육시간</div>
+      <div class="stat-value">200<span style="font-size:14px;">H</span></div>
+      <div class="stat-sub">직무훈련 120H + 특강·프로젝트·컨설팅 80H</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;">최근 공지사항</div>
+      <span class="linklike" data-goto="notice">전체보기 →</span>
+    </div>
+    ${notices.length ? notices.map(n=>`
+      <div class="item">
+        <div class="item-top">${cohortTagHTML(n.cohort)}<span class="item-title">${esc(n.title)}</span><span class="item-date mono">${fmtDate(n.date)}</span></div>
+        <div class="item-body">${esc(n.body).slice(0,90)}${n.body.length>90?'…':''}</div>
+      </div>`).join('') : `<div class="empty">등록된 공지사항이 없습니다.</div>`}
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;">마감 임박 과제</div>
+      <span class="linklike" data-goto="assignment">전체보기 →</span>
+    </div>
+    ${upcoming.length ? upcoming.map(a=>`
+      <div class="item">
+        <div class="item-top">${cohortTagHTML(a.cohort)}<span class="item-title">[${esc(a.week)}] ${esc(a.title)}</span><span class="item-date mono">마감 ${fmtDate(a.dueDate)}</span></div>
+      </div>`).join('') : `<div class="empty">제출할 과제가 없습니다. 모두 완료하셨네요! 🎉</div>`}
+  </div>
+  `;
+}
+
+/* ============ NOTICE ============ */
+function renderNotice(){
+  const list = [...state.notices].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">NOTICE BOARD</div>
+    <div class="page-title">공지사항</div>
+    <div class="page-desc">일정 변경, Zoom 링크, 준비물 등 운영 공지를 확인하세요.</div>
+  </div>
+  <div class="section-toolbar">
+    <div></div>
+    ${(state.profile&&state.profile.isMaster) ? `<button class="btn btn-primary" id="new-notice">+ 공지 작성</button>` : ''}
+  </div>
+  <div class="card">
+    ${list.length ? list.map(n=>`
+      <div class="item">
+        <div class="item-top">${cohortTagHTML(n.cohort)}<span class="item-title">${esc(n.title)}</span><span class="item-date mono">${fmtDate(n.date)}</span>
+          ${(state.profile&&state.profile.isMaster)?`<button class="btn btn-danger btn-sm" data-del-notice="${n.id}" style="margin-left:8px;">삭제</button>`:''}
+        </div>
+        <div class="item-body">${esc(n.body)}</div>
+      </div>`).join('') : `<div class="empty"><div class="em-title">등록된 공지가 없습니다</div>새 소식이 등록되면 이곳에 표시됩니다.</div>`}
+  </div>
+  `;
+}
+
+/* ============ SCHEDULE (교육일정, 제안서 기준 고정 콘텐츠) ============ */
+const PROGRAM_STAGES = [
+  {stage:'0단계', title:'사전 오리엔테이션', desc:'사업 안내, 운영규정, 출결·수당 기준, 프로젝트 운영방식 안내', mode:'대면', hours:2},
+  {stage:'1단계', title:'피지컬AI 직무훈련', desc:'입문·심화 트랙별 피지컬AI 기초, AI·데이터, 로봇·센서·엣지AI 기초 및 실습', mode:'온라인', hours:120},
+  {stage:'2단계', title:'현직자 특강', desc:'피지컬AI 산업 동향, 직무 구조, 기업 적용 사례, 채용 관점 특강', mode:'온라인', hours:8},
+  {stage:'3단계', title:'기업 과제 오리엔테이션', desc:'기업 과제 배경, 요구사항, 팀 구성, 산출물 및 평가기준 안내', mode:'대면', hours:4},
+  {stage:'4단계', title:'기업 과제 기반 프로젝트', desc:'문제정의, 해결방안 설계, 프로토타입 또는 PoC 결과물 제작, 최종 발표', mode:'혼합', hours:40},
+  {stage:'5단계', title:'기업 멘토링·탐방', desc:'현직자 피드백, 프로젝트 중간점검, 기업탐방 및 직무 이해', mode:'혼합', hours:15},
+  {stage:'6단계', title:'성과공유회', desc:'결과물 전시 및 공유, 체험 부스, 포트폴리오 리뷰, 채용 상담', mode:'대면', hours:4},
+  {stage:'7단계', title:'취업 교육 및 컨설팅', desc:'이력서·자소서·포트폴리오·면접 교육 및 1:1 컨설팅', mode:'온라인', hours:7},
+];
+function renderSchedule(){
+  const totalH = PROGRAM_STAGES.reduce((s,x)=>s+x.hours,0);
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">PROGRAM SCHEDULE</div>
+    <div class="page-title">교육일정</div>
+    <div class="page-desc">회차당 3개월 · 총 ${totalH}시간으로 운영됩니다. (1기 전체 OT: 2026.07.29)</div>
+  </div>
+  <div class="card">
+    <table class="mtable">
+      <thead><tr><th>단계</th><th>내용</th><th>주요 활동</th><th>방식</th><th style="text-align:right;">시간</th></tr></thead>
+      <tbody>
+        ${PROGRAM_STAGES.map(s=>`
+          <tr>
+            <td class="mono">${s.stage}</td>
+            <td style="font-weight:600;">${esc(s.title)}</td>
+            <td style="color:var(--ink-soft);font-size:12.5px;">${esc(s.desc)}</td>
+            <td class="mono">${s.mode}</td>
+            <td class="mono" style="text-align:right;">${s.hours}H</td>
+          </tr>`).join('')}
+        <tr><td colspan="4" style="text-align:right;font-weight:700;">합계</td><td class="mono" style="text-align:right;font-weight:700;">${totalH}H</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:4px;">날짜별 교육 일정</div>
+    <div style="font-size:12px;color:var(--ink-soft);margin-bottom:14px;">1기 전체 OT(2026.07.29)부터 최종 성과공유회(2026.12.21)까지, 날짜별로 어떤 교육이 진행되는지 확인할 수 있습니다.</div>
+    ${renderCalendarMonth()}
+  </div>
+  <div style="font-size:11.5px;color:var(--ink-soft);">실제 회차별 세부 시간표(Zoom 강의 시간 등)는 [공지사항]에서 별도로 안내됩니다.</div>
+  ${renderCalendarAdminList()}
+  `;
+}
+
+function renderCalendarAdminList(){
+  if(!(state.profile&&state.profile.isMaster)) return '';
+  const list = [...state.calendarEntries].sort((a,b)=>a.date.localeCompare(b.date));
+  return `
+  <div class="card" style="margin-top:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;">일정 항목 관리 (마스터 전용)</div>
+      <button class="btn btn-primary btn-sm" id="new-calendar-entry">+ 일정 추가</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;">여기서 추가·수정·삭제한 내용은 위 달력과 홈 화면 진행률·출석 계산에 즉시 반영됩니다.</div>
+    <table class="mtable">
+      <thead><tr><th>날짜</th><th>내용</th><th>시간</th><th>시간대</th><th style="text-align:right;">관리</th></tr></thead>
+      <tbody>
+        ${list.map(e=>`
+          <tr>
+            <td class="mono">${esc(e.date)}</td>
+            <td>${esc(e.label)}</td>
+            <td class="mono">${fmtHours(e.hours)}H</td>
+            <td class="mono">${esc(e.time||'-')}</td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm" data-edit-calendar="${esc(e.date)}">수정</button>
+              <button class="btn btn-danger btn-sm" data-del-calendar="${esc(e.date)}">삭제</button>
+            </td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+  `;
+}
+
+function ensureCalDefault(){
+  if(state.calYear===null || state.calMonth===null){
+    const first = state.calendarEntries.find(e=>e.date >= new Date().toISOString().slice(0,10)) || state.calendarEntries[0];
+    const d = new Date((first?first.date:new Date().toISOString().slice(0,10))+'T00:00:00');
+    state.calYear = d.getFullYear();
+    state.calMonth = d.getMonth();
+  }
+}
+
+function renderCalendarMonth(){
+  ensureCalDefault();
+  const y = state.calYear, m = state.calMonth;
+  const eventMap = {};
+  state.calendarEntries.forEach(e=>{ eventMap[e.date] = e; });
+  const first = new Date(y, m, 1);
+  const startWeekday = first.getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const todayIso = new Date().toISOString().slice(0,10);
+  const dowNames = ['일','월','화','수','목','금','토'];
+
+  let cells = '';
+  for(let i=0;i<startWeekday;i++){ cells += `<div class="cal-cell empty"></div>`; }
+  for(let day=1; day<=daysInMonth; day++){
+    const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const ev = eventMap[iso];
+    const isToday = iso===todayIso;
+    cells += `<div class="cal-cell ${isToday?'today':''}">
+      <div class="cal-daynum">${day}</div>
+      ${ev ? `<div class="cal-event ${ev.hours<=2?'hours-sm':''}" title="${esc(ev.label)} (${ev.hours}H)">${esc(ev.label)}</div>` : ''}
+    </div>`;
+  }
+  const totalCells = startWeekday + daysInMonth;
+  const trailing = (7 - (totalCells % 7)) % 7;
+  for(let i=0;i<trailing;i++){ cells += `<div class="cal-cell empty"></div>`; }
+
+  return `
+    <div class="cal-head">
+      <div class="cal-title">${y}년 ${m+1}월</div>
+      <div class="cal-nav">
+        <button id="cal-prev">‹</button>
+        <button id="cal-today">오늘</button>
+        <button id="cal-next">›</button>
+      </div>
+    </div>
+    <div class="cal-grid">
+      ${dowNames.map(d=>`<div class="cal-dow">${d}</div>`).join('')}
+      ${cells}
+    </div>
+  `;
+}
+
+/* ============ MATERIAL (강의자료) ============ */
+function renderMaterial(){
+  const list = scopedList(state.materials).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">COURSE MATERIALS</div>
+    <div class="page-title">강의자료</div>
+    <div class="page-desc">차시별 강의자료와 실습 가이드를 확인하고 다운로드하세요.</div>
+  </div>
+  <div class="section-toolbar">
+    <div></div>
+    ${(state.profile&&state.profile.isMaster) ? `<button class="btn btn-primary" id="new-material">+ 자료 등록</button>` : ''}
+  </div>
+  <div class="card">
+    ${list.length ? list.map(m=>`
+      <div class="item">
+        <div class="item-top">${cohortTagHTML(m.cohort)}<span class="tag tag-all mono">${esc(m.week)}</span><span class="item-title">${esc(m.title)}</span><span class="item-date mono">${fmtDate(m.date)}</span></div>
+        ${m.note ? `<div class="item-body">${esc(m.note)}</div>` : ''}
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <a href="${esc(m.link)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">자료 열기 ↗</a>
+          ${(state.profile&&state.profile.isMaster)?`<button class="btn btn-danger btn-sm" data-del-material="${m.id}">삭제</button>`:''}
+        </div>
+      </div>`).join('') : `<div class="empty"><div class="em-title">등록된 강의자료가 없습니다</div>차시가 진행되면 강의자료가 이곳에 등록됩니다.</div>`}
+  </div>
+  `;
+}
+function renderVideo(){
+  const list = scopedList(state.videos).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">VIDEO REVIEW · VIEW ONLY</div>
+    <div class="page-title">교육영상</div>
+    <div class="page-desc">Zoom 녹화본은 뷰어 권한으로만 열람할 수 있으며, 다운로드는 제공되지 않습니다.</div>
+  </div>
+  <div class="section-toolbar">
+    <div></div>
+    ${(state.profile&&state.profile.isMaster) ? `<button class="btn btn-primary" id="new-video">+ 영상 등록</button>` : ''}
+  </div>
+  <div class="card">
+    ${list.length ? list.map(v=>`
+      <div class="item">
+        <div class="item-top">${cohortTagHTML(v.cohort)}<span class="tag tag-all mono">${esc(v.week)}</span><span class="item-title">${esc(v.title)}</span><span class="item-date mono">${fmtDate(v.date)}</span></div>
+        ${v.note ? `<div class="item-body">${esc(v.note)}</div>` : ''}
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <a href="${esc(v.link)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">영상 폴더 열기 ↗</a>
+          ${(state.profile&&state.profile.isMaster)?`<button class="btn btn-danger btn-sm" data-del-video="${v.id}">삭제</button>`:''}
+        </div>
+      </div>`).join('') : `<div class="empty"><div class="em-title">등록된 영상이 없습니다</div>수업이 끝나면 녹화본이 이곳에 업로드됩니다.</div>`}
+  </div>
+  <div style="font-size:11.5px;color:var(--ink-soft);">영상은 구글 드라이브 뷰어 전용 폴더로 연결됩니다. 다운로드·인쇄·복사는 폴더 공유 설정에서 차단되어 있습니다.</div>
+  `;
+}
+
+/* ============ CRITERIA (수료기준) ============ */
+function renderCriteria(){
+  const payTable = [
+    {rate:'90% 이상', pay:'100% 지급'},
+    {rate:'80~89%', pay:'80% 지급'},
+    {rate:'70~79%', pay:'70% 지급'},
+    {rate:'60~69%', pay:'60% 지급'},
+    {rate:'50% 미만', pay:'미지급'},
+  ];
+  const leaveTable = [
+    {no:'1', type:'훈련·시험', amount:'소요일수(시간)', content:'예비군·민방위훈련, 국가시험(자격증,면허증), 취업관련 자격증취득시험, 정부·지자체·공단에서 인정하는 대회 참가 등', docs:'응시확인서 등'},
+    {no:'2', type:'면접', amount:'소요일수(시간)', content:'채용업체 면접 또는 시험', docs:'면접확인서, 수험표'},
+    {no:'3', type:'신변상 치료', amount:'소요일수(시간)', content:'본인 병원 입원(2일 이상 입원 시 입퇴원확인서 필수) · 의사의 진료를 받은 사람(진료확인서 필수) · 유행성 질병(진료확인서 등 첨부자료 필수) — 실제 진료·치료 소요시간 및 이동시간 인정', docs:'입퇴원확인서, 진료확인서, 진단서 (약국 불가)'},
+    {no:'4', type:'결혼', amount:'5일', content:'본인', docs:'계약서(청첩장) 등'},
+    {no:'', type:'', amount:'1일', content:'자녀, 형제·자매 결혼', docs:'〃'},
+    {no:'5', type:'사망', amount:'5일', content:'배우자, 본인 및 배우자의 부모', docs:'증명서'},
+    {no:'', type:'', amount:'3일', content:'본인 및 배우자의 조부모, 외조부모', docs:'〃'},
+    {no:'', type:'', amount:'3일', content:'자녀 및 자녀의 배우자', docs:'〃'},
+    {no:'', type:'', amount:'1일', content:'본인 및 배우자의 형제·자매', docs:'〃'},
+    {no:'6', type:'출산', amount:'10일', content:'본인 및 배우자', docs:'증명서'},
+  ];
+  const isAdmin = !!(state.profile&&state.profile.isMaster);
+  const leaveNote = state.leavePolicy || '';
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">COMPLETION & LEAVE CRITERIA</div>
+    <div class="page-title">수료&공가기준</div>
+    <div class="page-desc">출결·수료·참여 지원금·공가 인정 기준을 안내합니다. (2026년 청년 일경험 지원사업 시행지침·운영매뉴얼 기준)</div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:8px;">수료 기준</div>
+    <div class="item-body" style="padding:0;">전체 교육시간(200시간)의 <b>90% 이상 출석</b> 시 수료로 인정됩니다. (조기 취업으로 인한 중도탈락자는 제외)</div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:8px;">출결 관리 기준</div>
+    <div class="item-body" style="padding:0;">
+      · 온라인 과정: Zoom 실시간 접속 기록, 카메라 ON, 채팅 응답, 과제 수행 여부를 함께 확인합니다.<br>
+      · 대면 과정: 입·퇴실 확인을 통해 출결을 관리합니다.<br>
+      · 출석 인정 기준: 회차 교육 시간의 90% 이상 참여 시 출석 인정<br>
+      · 지각·조퇴 3회 누적 시 결석 1회로 산정, 무단결석 2회 이상 시 집중관리 대상으로 지정됩니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:4px;">공가 인정 기준 [출석관리 기준(공가 인정 기준)]</div>
+    <div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;">아래 사유에 해당하고 증빙서류를 제출하는 경우, 소요된 기간만큼 출석으로 인정됩니다.</div>
+    <table class="mtable">
+      <thead><tr><th>순번</th><th>구분</th><th>인정</th><th>대상 또는 내용</th><th>증빙서류</th></tr></thead>
+      <tbody>
+        ${leaveTable.map(r=>`
+          <tr>
+            <td class="mono">${r.no}</td>
+            <td style="font-weight:600;">${esc(r.type)}</td>
+            <td class="mono">${esc(r.amount)}</td>
+            <td style="font-size:12.5px;">${esc(r.content)}</td>
+            <td style="font-size:11.5px;color:var(--ink-soft);">${esc(r.docs)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <div style="font-size:11.5px;color:var(--ink-soft);margin-top:12px;line-height:1.6;">
+      · 위 표 외 기타 법령상 사유, 병가 등도 증빙서류 첨부 시 출석으로 인정됩니다.<br>
+      · 천재지변, 유행성질병(감염병) 등 특수 상황은 운영기관이 문서로 인정한 경우 출석으로 인정 가능합니다.<br>
+      · 정당한 사유에 의한 공가라도 <b>전체 일경험 기간 대비 상한</b>을 초과할 수 없습니다: 8주 이내 10% / 8주 초과~12주 15% / <b>12주 초과 20%</b> (본 프로그램은 약 20주 과정이므로 20% 기준 적용)<br>
+      · 하루 중 공가로 인정된 시간이 그날 교육 편성시간의 <b>50%를 초과</b>하면 해당 일의 참여수당은 지급되지 않습니다.
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;">공가 신청 관련 추가 안내</div>
+      ${isAdmin ? `<button class="btn btn-outline btn-sm" id="edit-leave">내용 수정</button>` : ''}
+    </div>
+    ${leaveNote ? `<div class="item-body" style="padding:0;">${esc(leaveNote)}</div>` : `
+      <div class="empty">
+        <div class="em-title">추가로 안내할 내용이 없습니다</div>
+        공가 신청 방법(제출 채널, 기한 등) 등 운영상 세부 안내가 필요하면 이곳에 등록해주세요.
+      </div>`}
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:10px;">출석률에 따른 참여 수당 지급 기준</div>
+    <table class="mtable">
+      <thead><tr><th>월 출석률</th><th>수당 지급 비율</th></tr></thead>
+      <tbody>
+        ${payTable.map(p=>`<tr><td class="mono">${p.rate}</td><td>${p.pay}</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <div style="font-size:11.5px;color:var(--ink-soft);margin-top:10px;">
+      · 이론교육 참여 수당 40만원, 프로젝트 참여 수당 25만원 (1인당 최대 115만원)<br>
+      · 대면 활동 교통비: 회당 최대 10만원, 최대 5회 지원<br>
+      · 중도이탈, 허위출석, 필수 활동 미참여, 필수 산출물 미제출 시 운영지침에 따라 차등 지급 또는 미지급됩니다.
+    </div>
+  </div>
+  `;
+}
+
+/* ============ ASSIGNMENT ============ */
+function renderAssignment(){
+  const list = scopedList(state.assignments).sort((a,b)=>new Date(a.dueDate)-new Date(b.dueDate));
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">ASSIGNMENT SUBMISSION</div>
+    <div class="page-title">과제 제출</div>
+    <div class="page-desc">아래 제출 링크로 이동해 과제를 업로드한 뒤, 제출 완료로 표시해주세요.</div>
+  </div>
+  <div class="section-toolbar">
+    <div></div>
+    ${(state.profile&&state.profile.isMaster) ? `<button class="btn btn-primary" id="new-assignment">+ 과제 등록</button>` : ''}
+  </div>
+  <div class="card">
+    ${list.length ? list.map(a=>{
+      const done = !!state.mySubs[a.id]?.done;
+      const overdue = new Date(a.dueDate) < new Date() && !done;
+      return `
+      <div class="item">
+        <div class="item-top">
+          ${cohortTagHTML(a.cohort)}
+          <span class="item-title">[${esc(a.week)}] ${esc(a.title)}</span>
+          <span class="item-date mono" style="${overdue?'color:var(--danger);':''}">마감 ${fmtDate(a.dueDate)}</span>
+        </div>
+        ${a.note ? `<div class="item-body">${esc(a.note)}</div>` : ''}
+        <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <a href="${esc(a.driveLink)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">제출 링크 열기 ↗</a>
+          <button class="btn ${done?'btn-ghost':'btn-primary'} btn-sm" data-toggle-sub="${a.id}">
+            ${done ? '✓ 제출완료 (취소)' : '제출완료로 표시'}
+          </button>
+          ${(state.profile&&state.profile.isMaster)?`<button class="btn btn-danger btn-sm" data-del-assignment="${a.id}">삭제</button>`:''}
+        </div>
+      </div>`;
+    }).join('') : `<div class="empty"><div class="em-title">등록된 과제가 없습니다</div>새 과제가 등록되면 이곳에 표시됩니다.</div>`}
+  </div>
+  `;
+}
+
+/* ============ QNA ============ */
+function renderQna(){
+  const list = [...state.qna].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">Q&A BOARD</div>
+    <div class="page-title">QnA</div>
+    <div class="page-desc">교육 중 궁금한 점을 자유롭게 남겨주세요. 강사/운영진이 답변을 남깁니다.</div>
+  </div>
+  <div class="section-toolbar">
+    <div></div>
+    <button class="btn btn-primary" id="new-qna">+ 질문 작성</button>
+  </div>
+  <div class="card">
+    ${list.length ? list.map(q=>`
+      <div class="item">
+        <div class="item-top">${cohortTagHTML(q.cohort)}<span class="item-title">${esc(q.title)}</span><span class="item-date mono">${fmtDate(q.date)}</span></div>
+        <div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:6px;">by ${esc(q.author)}</div>
+        <div class="item-body">${esc(q.body)}</div>
+        ${(q.replies||[]).map(r=>`
+          <div class="qna-reply"><span class="rp-author">${esc(r.author)}</span>${esc(r.text)}</div>
+        `).join('')}
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" data-reply-qna="${q.id}">답변 달기</button>
+          ${(state.profile&&state.profile.isMaster)?`<button class="btn btn-danger btn-sm" data-del-qna="${q.id}">삭제</button>`:''}
+        </div>
+      </div>`).join('') : `<div class="empty"><div class="em-title">등록된 질문이 없습니다</div>첫 질문을 남겨보세요.</div>`}
+  </div>
+  `;
+}
+
+/* ============ CONTACT (문의처) ============ */
+function renderContact(){
+  const c = state.contact || {};
+  const isAdmin = !!(state.profile&&state.profile.isMaster);
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">CONTACT</div>
+    <div class="page-title">문의처</div>
+    <div class="page-desc">${esc(c.note||'문의 채널을 통해 빠르게 답변드립니다.')}</div>
+  </div>
+  <div class="section-toolbar">
+    <div></div>
+    ${isAdmin ? `<button class="btn btn-outline btn-sm" id="edit-contact">정보 수정</button>` : ''}
+  </div>
+  <div class="card-row">
+    <div class="stat ticked" style="min-width:220px;"><span class="tick-tr"></span><span class="tick-br"></span>
+      <div class="stat-label">카카오톡</div>
+      <div style="font-weight:700;margin:6px 0 4px;">${esc(c.kakaoLabel||'오픈채팅방')}</div>
+      ${c.kakaoLink ? `<a href="${esc(c.kakaoLink)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">채팅방 열기 ↗</a>` : `<div class="stat-sub">아직 링크가 등록되지 않았습니다.</div>`}
+    </div>
+    <div class="stat ticked" style="min-width:220px;"><span class="tick-tr"></span><span class="tick-br"></span>
+      <div class="stat-label">이메일</div>
+      <div style="font-weight:700;margin:6px 0 4px;">${esc(c.emailLabel||'행정 문의')}</div>
+      ${c.email ? `<a href="mailto:${esc(c.email)}" class="mono" style="color:#1D5FA6;">${esc(c.email)}</a>` : `<div class="stat-sub">등록된 이메일이 없습니다.</div>`}
+    </div>
+    <div class="stat ticked" style="min-width:220px;"><span class="tick-tr"></span><span class="tick-br"></span>
+      <div class="stat-label">전화</div>
+      <div style="font-weight:700;margin:6px 0 4px;">문의 전화</div>
+      ${c.phone ? `<a href="tel:${esc(c.phone)}" class="mono" style="color:#1D5FA6;">${esc(c.phone)}</a>` : `<div class="stat-sub">등록된 전화번호가 없습니다.</div>`}
+    </div>
+    ${c.formLink ? `
+    <div class="stat ticked" style="min-width:220px;"><span class="tick-tr"></span><span class="tick-br"></span>
+      <div class="stat-label">온라인 문의폼</div>
+      <div style="font-weight:700;margin:6px 0 4px;">시스템·기타 문의</div>
+      <a href="${esc(c.formLink)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">문의폼 열기 ↗</a>
+    </div>` : ''}
+  </div>
+  `;
+}
+
+/* ============ FAQ ============ */
+function renderFaq(){
+  const list = [...state.faqs].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const isAdmin = !!(state.profile&&state.profile.isMaster);
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">FAQ</div>
+    <div class="page-title">FAQ(자주묻는질문)</div>
+    <div class="page-desc">참여자들이 자주 문의하는 내용을 모았습니다.</div>
+  </div>
+  <div class="section-toolbar">
+    <div></div>
+    ${isAdmin ? `<button class="btn btn-primary" id="new-faq">+ FAQ 작성</button>` : ''}
+  </div>
+  <div class="card">
+    ${list.length ? list.map(f=>`
+      <div class="item">
+        <div class="item-top"><span class="item-title">Q. ${esc(f.q)}</span>${isAdmin?`<button class="btn btn-danger btn-sm" data-del-faq="${f.id}" style="margin-left:8px;">삭제</button>`:''}</div>
+        <div class="item-body">A. ${esc(f.a)}</div>
+      </div>`).join('') : `<div class="empty"><div class="em-title">등록된 FAQ가 없습니다</div>자주 묻는 질문이 쌓이면 이곳에 정리됩니다.</div>`}
+  </div>
+  `;
+}
+
+/* ============ MEMBERS (마스터 전용 회원 관리) ============ */
+function renderMembers(){
+  const list = [...state.accounts].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const countBasic = state.accounts.filter(a=>a.cohort==='basic').length;
+  const countAdv = state.accounts.filter(a=>a.cohort==='adv').length;
+  return `
+  <div class="page-head">
+    <div class="page-eyebrow">MASTER · MEMBER MANAGEMENT</div>
+    <div class="page-title">회원 관리</div>
+    <div class="page-desc">참여자 계정을 확인하고, 중도 포기자의 계정을 수정하거나 삭제할 수 있습니다.</div>
+  </div>
+  ${renderAttendanceGapBanner()}
+  <div class="card-row" style="margin-bottom:18px;">
+    <div class="stat"><div class="stat-label">전체 회원</div><div class="stat-value">${state.accounts.length}</div></div>
+    <div class="stat"><div class="stat-label">기초반</div><div class="stat-value">${countBasic}</div></div>
+    <div class="stat"><div class="stat-label">심화반</div><div class="stat-value">${countAdv}</div></div>
+  </div>
+  <div class="card">
+    ${list.length ? `
+    <table class="mtable">
+      <thead><tr><th>아이디</th><th>이름</th><th>소속반</th><th>가입일</th><th>제출건수</th><th style="text-align:right;">관리</th></tr></thead>
+      <tbody>
+        ${list.map(a=>{
+          const subCount = state.submissions.filter(s=>s.username===a.username).length;
+          return `
+          <tr>
+            <td class="mono">${esc(a.username)}</td>
+            <td>${esc(a.name)}</td>
+            <td>${cohortTagHTML(a.cohort)}</td>
+            <td class="mono">${fmtDate(a.createdAt)}</td>
+            <td class="mono">${subCount}건</td>
+            <td style="text-align:right;">
+              <button class="btn btn-ghost btn-sm" data-edit-member="${a.id}">수정</button>
+              <button class="btn btn-danger btn-sm" data-del-member="${a.id}">삭제</button>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    ` : `<div class="empty"><div class="em-title">가입한 참여자가 없습니다</div>참여자가 회원가입하면 이곳에 표시됩니다.</div>`}
+  </div>
+  <div style="font-size:11.5px;color:var(--ink-soft);">
+    <span class="master-pill">MASTER</span> etedu 계정만 이 화면을 볼 수 있습니다. 계정 삭제 시 해당 참여자의 과제 제출 기록도 함께 삭제됩니다.
+  </div>
+
+  ${renderAttendanceUpload()}
+  ${renderAttendanceStatusTables()}
+  `;
+}
+
+/* ============ 출석(Zoom) 업로드 ============ */
+function renderAttendanceUpload(){
+  const upload = state.attendanceUpload;
+  const saved = [...state.attendance].sort((a,b)=>a.date.localeCompare(b.date));
+  return `
+  <div class="card" style="margin-top:22px;">
+    <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:6px;">Zoom 출석 파일 업로드</div>
+    <div style="font-size:12px;color:var(--ink-soft);margin-bottom:12px;">Zoom "참가자" CSV 리포트를 선택하면, 참여자 명단과 자동으로 대조해 그날의 출석 시간을 계산합니다. (여러 파일 동시 선택 가능)</div>
+    <input type="file" id="attendance-file-input" accept=".csv" multiple style="font-size:12.5px;">
+    ${upload ? renderAttendanceUploadPreview(upload) : ''}
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;">저장된 출석 기록 (${saved.length}건)</div>
+      ${saved.length ? `<button class="btn btn-danger btn-sm" id="attendance-reset-all">전체 초기화</button>` : ''}
+    </div>
+    ${saved.length ? `
+    <table class="mtable">
+      <thead><tr><th>날짜</th><th>회의ID</th><th>일정</th><th>매칭 인원</th><th style="text-align:right;">관리</th></tr></thead>
+      <tbody>
+        ${saved.map(a=>`
+          <tr>
+            <td class="mono">${esc(a.date)}</td>
+            <td class="mono">${esc(a.meetingId||'-')}</td>
+            <td>${esc(a.label||'-')}</td>
+            <td class="mono">${(a.records||[]).length}명</td>
+            <td style="text-align:right;"><button class="btn btn-danger btn-sm" data-del-attendance="${esc(a.date)}|${esc(a.meetingId||'')}">삭제</button></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    ` : `<div class="empty"><div class="em-title">저장된 출석 기록이 없습니다</div>위에서 CSV 파일을 업로드해 등록해주세요.</div>`}
+  </div>
+  `;
+}
+
+function renderAttendanceUploadPreview(upload){
+  return upload.map((u,idx)=>{
+    const already = state.attendance.some(a=>a.date===u.date && a.meetingId===u.meetingId);
+    return `
+    <div class="item">
+      <div class="item-top">
+        <span class="tag tag-all mono">${esc(u.date||'날짜 인식 실패')}</span>
+        <span class="item-title">${esc(u.label||'일정 미확인')} ${u.hours?`(${u.hours}H)`:''}</span>
+        <span class="tag tag-all mono" style="font-size:10px;">회의ID ${esc(u.meetingId||'-')}</span>
+        ${already?'<span class="tag" style="background:#FFF3E6;color:var(--amber-deep);">기존 기록 있음 · 덮어쓰기</span>':''}
+      </div>
+      <table class="mtable" style="margin-top:8px;">
+        <thead><tr><th>이름</th><th>구분</th><th>마지막 접속종료</th><th style="text-align:right;">인정 시간</th></tr></thead>
+        <tbody>
+          ${u.records.sort((a,b)=>a.name.localeCompare(b.name)).map(r=>`
+            <tr>
+              <td>${esc(r.name)}</td>
+              <td>${cohortTagHTML(r.cohort)}</td>
+              <td class="mono">${esc(r.lastLeave)}</td>
+              <td class="mono" style="text-align:right;">${fmtHours(r.credited)}H</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      ${u.unmatched.length ? `<div style="font-size:11px;color:var(--ink-soft);margin-top:8px;">명단에 없어 제외됨: ${u.unmatched.map(esc).join(', ')}</div>` : ''}
+      <button class="btn btn-primary btn-sm" style="margin-top:10px;" data-save-attendance="${idx}">${already?'덮어쓰기 저장':'저장'}</button>
+    </div>`;
+  }).join('') + `<div style="margin-top:10px;"><button class="btn btn-ghost btn-sm" id="attendance-clear-preview">미리보기 지우기</button></div>`;
+}
+
+/* ============ 참여자별 출석 현황 (기초/심화) ============ */
+function renderAttendanceStatusTables(){
+  const summary = computeAttendanceSummary();
+  const elapsed = computeProgress().completed;
+  function tableFor(cohortNames, cohortLabel){
+    return `
+    <div class="card" style="margin-top:16px;">
+      <div style="font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:10px;">${cohortLabel} 출석 현황</div>
+      <table class="mtable">
+        <thead><tr><th>이름</th><th>진행 / 참여</th><th>출석률</th><th>상태</th></tr></thead>
+        <tbody>
+          ${cohortNames.map(name=>{
+            const info = summary[name] || {total:0, days:0};
+            const status = computeParticipantStatus(info.total, elapsed);
+            const rate = elapsed>0 ? Math.round(info.total/elapsed*1000)/10 : 0;
+            return `
+            <tr>
+              <td style="font-weight:600;">${esc(name)}</td>
+              <td class="mono">${fmtHours(elapsed)}H 중 ${fmtHours(info.total)}H</td>
+              <td class="mono">${rate}%</td>
+              <td><span class="tag" style="background:${status.bg};color:${status.color};font-weight:700;">${status.tier}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }
+  return renderNeedsAttentionSummary(summary, elapsed) + tableFor(ROSTER_BASIC, '기초반') + tableFor(ROSTER_ADV, '심화반');
+}
+
+function renderNeedsAttentionSummary(summary, elapsed){
+  const needsAttention = ROSTER_ALL
+    .map(name=>({name, ...(summary[name]||{total:0,cohort:rosterCohort(name)})}))
+    .map(x=>({...x, status: computeParticipantStatus(x.total, elapsed)}))
+    .filter(x=>x.status.tier==='위험' || x.status.tier==='수료기준미달')
+    .sort((a,b)=>a.total-b.total);
+  if(!needsAttention.length){
+    return `<div class="card" style="margin-top:16px;border-color:var(--ok);background:#F7FCF9;">
+      <div style="font-weight:700;color:var(--ok);font-family:'Space Grotesk',sans-serif;">현재 관리가 필요한 참여자가 없습니다</div>
+    </div>`;
+  }
+  return `
+  <div class="card" style="margin-top:16px;border-color:var(--danger);background:#FFFBFA;">
+    <div style="font-weight:700;color:var(--danger);font-family:'Space Grotesk',sans-serif;margin-bottom:10px;">⚠ 지금 관리가 필요한 참여자 ${needsAttention.length}명</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      ${needsAttention.map(x=>`
+        <span class="tag" style="background:${x.status.bg};color:${x.status.color};font-weight:700;padding:5px 10px;">
+          ${esc(x.name)} (${x.cohort==='basic'?'기초':'심화'}) · ${fmtHours(x.total)}H · ${x.status.tier}
+        </span>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ============ MODALS ============ */
+function renderModal(){
+  const m = state.modal;
+  let body = '';
+  if(m.type==='notice'){
+    body = `
+      <div class="modal-title">공지사항 작성</div>
+      <div class="field"><label class="f-label">대상</label>
+        <select id="m-cohort"><option value="all">전체 공통</option><option value="basic">기초반</option><option value="adv">심화반</option></select>
+      </div>
+      <div class="field"><label class="f-label">제목</label><input type="text" id="m-title" placeholder="공지 제목"></div>
+      <div class="field"><label class="f-label">내용</label><textarea id="m-body" placeholder="공지 내용을 입력하세요"></textarea></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">등록</button></div>
+    `;
+  } else if(m.type==='assignment'){
+    body = `
+      <div class="modal-title">과제 등록</div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">대상</label>
+          <select id="m-cohort"><option value="basic">기초반</option><option value="adv">심화반</option><option value="all">전체 공통</option></select>
+        </div>
+        <div class="field"><label class="f-label">주차</label><input type="text" id="m-week" placeholder="예: 3주차"></div>
+      </div>
+      <div class="field"><label class="f-label">과제명</label><input type="text" id="m-title" placeholder="과제 제목"></div>
+      <div class="field"><label class="f-label">마감일</label><input type="text" id="m-due" placeholder="YYYY-MM-DD"></div>
+      <div class="field"><label class="f-label">제출 링크 (구글폼 또는 드라이브)</label><input type="text" id="m-link" placeholder="https://forms.gle/... 또는 https://drive.google.com/..."></div>
+      <div class="field"><label class="f-label">안내 메모 (선택)</label><textarea id="m-note" placeholder="제출 형식, 유의사항 등"></textarea></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">등록</button></div>
+    `;
+  } else if(m.type==='video'){
+    body = `
+      <div class="modal-title">교육영상 등록</div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">대상</label>
+          <select id="m-cohort"><option value="basic">기초반</option><option value="adv">심화반</option><option value="all">전체 공통</option></select>
+        </div>
+        <div class="field"><label class="f-label">주차/회차</label><input type="text" id="m-week" placeholder="예: 2주차"></div>
+      </div>
+      <div class="field"><label class="f-label">영상(폴더) 제목</label><input type="text" id="m-title" placeholder="예: 기초반 교육영상 전체"></div>
+      <div class="field"><label class="f-label">구글 드라이브 링크</label><input type="text" id="m-link" placeholder="https://drive.google.com/drive/folders/..."></div>
+      <div class="field"><label class="f-label">설명 (선택)</label><textarea id="m-note" placeholder="영상 설명"></textarea></div>
+      <div style="font-size:11.5px;color:var(--ink-soft);line-height:1.5;margin-top:-6px;margin-bottom:10px;">
+        폴더 공유 설정에서 <b>뷰어 권한</b> + <b>다운로드·인쇄·복사 사용 중지</b>를 반드시 켜주세요.
+      </div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">등록</button></div>
+    `;
+  } else if(m.type==='qna'){
+    body = `
+      <div class="modal-title">질문 작성</div>
+      <div class="field"><label class="f-label">제목</label><input type="text" id="m-title" placeholder="질문 제목"></div>
+      <div class="field"><label class="f-label">내용</label><textarea id="m-body" placeholder="질문 내용을 입력하세요"></textarea></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">등록</button></div>
+    `;
+  } else if(m.type==='qna-reply'){
+    body = `
+      <div class="modal-title">답변 작성</div>
+      <div class="field"><label class="f-label">답변 내용</label><textarea id="m-body" placeholder="답변을 입력하세요"></textarea></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">등록</button></div>
+    `;
+  } else if(m.type==='edit-member'){
+    const acc = state.accounts.find(x=>x.id===m.id);
+    body = `
+      <div class="modal-title">회원 정보 수정</div>
+      <div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:12px;">아이디: <span class="mono">${esc(acc.username)}</span> (아이디는 변경할 수 없습니다)</div>
+      <div class="field"><label class="f-label">이름</label><input type="text" id="m-name" value="${esc(acc.name)}"></div>
+      <div class="field"><label class="f-label">소속 반</label>
+        <select id="m-pcohort">
+          <option value="basic" ${acc.cohort==='basic'?'selected':''}>1기 기초반</option>
+          <option value="adv" ${acc.cohort==='adv'?'selected':''}>1기 심화반</option>
+        </select>
+      </div>
+      <div class="field"><label class="f-label">비밀번호 재설정 (선택, 비워두면 기존 유지)</label><input type="text" id="m-newpass" placeholder="새 비밀번호"></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">저장</button></div>
+    `;
+  } else if(m.type==='material'){
+    body = `
+      <div class="modal-title">강의자료 등록</div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">대상</label>
+          <select id="m-cohort"><option value="basic">기초반</option><option value="adv">심화반</option><option value="all">전체 공통</option></select>
+        </div>
+        <div class="field"><label class="f-label">차시 표기</label><input type="text" id="m-week" placeholder="예: A2, B3"></div>
+      </div>
+      <div class="field"><label class="f-label">자료명</label><input type="text" id="m-title" placeholder="자료 제목"></div>
+      <div class="field"><label class="f-label">자료 링크</label><input type="text" id="m-link" placeholder="https://drive.google.com/..."></div>
+      <div class="field"><label class="f-label">설명 (선택)</label><textarea id="m-note" placeholder="자료 설명"></textarea></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">등록</button></div>
+    `;
+  } else if(m.type==='faq'){
+    body = `
+      <div class="modal-title">FAQ 작성</div>
+      <div class="field"><label class="f-label">질문</label><input type="text" id="m-q" placeholder="자주 묻는 질문"></div>
+      <div class="field"><label class="f-label">답변</label><textarea id="m-a" placeholder="답변 내용"></textarea></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">등록</button></div>
+    `;
+  } else if(m.type==='calendar-entry' || m.type==='edit-calendar-entry'){
+    const existing = m.type==='edit-calendar-entry' ? state.calendarEntries.find(e=>e.date===m.date) : null;
+    body = `
+      <div class="modal-title">${existing?'일정 수정':'일정 추가'}</div>
+      ${existing ? `<div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;">날짜는 변경할 수 없습니다. 날짜를 바꾸려면 삭제 후 새로 추가해주세요.</div>` : ''}
+      <div class="field"><label class="f-label">날짜 (YYYY-MM-DD)</label><input type="text" id="m-caldate" placeholder="2026-08-15" value="${esc(existing?existing.date:'')}" ${existing?'disabled':''}></div>
+      <div class="field"><label class="f-label">내용</label><input type="text" id="m-callabel" placeholder="예: 피지컬AI 직무훈련" value="${esc(existing?existing.label:'')}"></div>
+      <div class="field-row">
+        <div class="field"><label class="f-label">시간(H)</label><input type="text" id="m-calhours" placeholder="6" value="${existing?existing.hours:''}"></div>
+        <div class="field"><label class="f-label">시간대 (선택)</label><input type="text" id="m-caltime" placeholder="10:00~17:00" value="${esc(existing&&existing.time?existing.time:'')}"></div>
+      </div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">${existing?'저장':'추가'}</button></div>
+    `;
+  } else if(m.type==='edit-contact'){
+    const c = state.contact || {};
+    body = `
+      <div class="modal-title">문의처 정보 수정</div>
+      <div class="field"><label class="f-label">카카오톡 채널 이름</label><input type="text" id="m-kakaolabel" value="${esc(c.kakaoLabel||'')}" placeholder="예: 기수별 오픈채팅방"></div>
+      <div class="field"><label class="f-label">카카오톡 오픈채팅 링크</label><input type="text" id="m-kakaolink" value="${esc(c.kakaoLink||'')}" placeholder="https://open.kakao.com/..."></div>
+      <div class="field"><label class="f-label">이메일 안내명</label><input type="text" id="m-emaillabel" value="${esc(c.emailLabel||'')}" placeholder="예: 행정·수당·증빙 문의"></div>
+      <div class="field"><label class="f-label">이메일 주소</label><input type="text" id="m-email" value="${esc(c.email||'')}" placeholder="example@etedu.co.kr"></div>
+      <div class="field"><label class="f-label">문의 전화번호</label><input type="text" id="m-phone" value="${esc(c.phone||'')}" placeholder="02-0000-0000"></div>
+      <div class="field"><label class="f-label">온라인 문의폼 링크 (선택)</label><input type="text" id="m-formlink" value="${esc(c.formLink||'')}" placeholder="https://forms.gle/..."></div>
+      <div class="field"><label class="f-label">안내 문구</label><textarea id="m-contactnote" placeholder="문의 안내 문구">${esc(c.note||'')}</textarea></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">저장</button></div>
+    `;
+  } else if(m.type==='edit-leave'){
+    body = `
+      <div class="modal-title">공가 신청 관련 추가 안내 수정</div>
+      <div style="font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;">공가 인정 기준 표는 시행지침 원문이 고정되어 있으며, 여기에는 신청 채널·기한 등 운영상 세부 안내만 추가로 입력합니다.</div>
+      <div class="field"><label class="f-label">추가 안내 내용</label><textarea id="m-leavetext" placeholder="예: 공가 신청은 카카오톡 오픈채팅방으로 사전 안내 후 증빙서류를 이메일로 제출해주세요." style="min-height:140px;">${esc(state.leavePolicy||'')}</textarea></div>
+      <div class="modal-actions"><button class="btn btn-ghost" id="m-cancel">취소</button><button class="btn btn-primary" id="m-save">저장</button></div>
+    `;
+  }
+  return `<div class="modal-bg" id="modal-bg"><div class="modal ticked">${body}</div></div>`;
+}
+
+/* ============ BIND EVENTS ============ */
+function bindShell(){
+  document.querySelectorAll('.cohort-btn').forEach(b=>b.onclick=()=>{ state.cohortView=b.dataset.cohort; render(); });
+  document.querySelectorAll('.navitem').forEach(b=>b.onclick=()=>{ state.page=b.dataset.page; state.sidebarOpen=false; render(); });
+  document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{ state.page=b.dataset.goto; render(); });
+
+  const logoutBtn = document.getElementById('logout-btn');
+  if(logoutBtn) logoutBtn.onclick = async ()=>{
+    await sDel('session', false);
+    state.session=null; state.profile=null; state.authTab='login'; state.authError='';
+    render();
+  };
+
+  // page-specific create buttons
+  const nn = document.getElementById('new-notice'); if(nn) nn.onclick=()=>{state.modal={type:'notice'};render();};
+  const na = document.getElementById('new-assignment'); if(na) na.onclick=()=>{state.modal={type:'assignment'};render();};
+  const nv = document.getElementById('new-video'); if(nv) nv.onclick=()=>{state.modal={type:'video'};render();};
+  const nq = document.getElementById('new-qna'); if(nq) nq.onclick=()=>{state.modal={type:'qna'};render();};
+  const nm = document.getElementById('new-material'); if(nm) nm.onclick=()=>{state.modal={type:'material'};render();};
+  const nf = document.getElementById('new-faq'); if(nf) nf.onclick=()=>{state.modal={type:'faq'};render();};
+  const nc = document.getElementById('new-calendar-entry'); if(nc) nc.onclick=()=>{state.modal={type:'calendar-entry'};render();};
+  document.querySelectorAll('[data-edit-calendar]').forEach(b=>b.onclick=()=>{
+    state.modal={type:'edit-calendar-entry', date:b.dataset.editCalendar}; render();
+  });
+  document.querySelectorAll('[data-del-calendar]').forEach(b=>b.onclick=async()=>{
+    if(!confirm(`${b.dataset.delCalendar} 일정을 삭제할까요?`)) return;
+    state.calendarEntries = state.calendarEntries.filter(e=>e.date!==b.dataset.delCalendar);
+    await sSet('calendarEntries', state.calendarEntries, true);
+    render();
+  });
+  const ec = document.getElementById('edit-contact'); if(ec) ec.onclick=()=>{state.modal={type:'edit-contact'};render();};
+  const el = document.getElementById('edit-leave'); if(el) el.onclick=()=>{state.modal={type:'edit-leave'};render();};
+
+  document.querySelectorAll('[data-del-notice]').forEach(b=>b.onclick=async()=>{
+    state.notices = state.notices.filter(n=>n.id!==b.dataset.delNotice);
+    await sSet('notices', state.notices, true); render();
+  });
+  document.querySelectorAll('[data-del-assignment]').forEach(b=>b.onclick=async()=>{
+    state.assignments = state.assignments.filter(n=>n.id!==b.dataset.delAssignment);
+    await sSet('assignments', state.assignments, true); render();
+  });
+  document.querySelectorAll('[data-del-video]').forEach(b=>b.onclick=async()=>{
+    state.videos = state.videos.filter(n=>n.id!==b.dataset.delVideo);
+    await sSet('videos', state.videos, true); render();
+  });
+  document.querySelectorAll('[data-del-qna]').forEach(b=>b.onclick=async()=>{
+    state.qna = state.qna.filter(n=>n.id!==b.dataset.delQna);
+    await sSet('qna', state.qna, true); render();
+  });
+  document.querySelectorAll('[data-del-material]').forEach(b=>b.onclick=async()=>{
+    state.materials = state.materials.filter(n=>n.id!==b.dataset.delMaterial);
+    await sSet('materials', state.materials, true); render();
+  });
+  document.querySelectorAll('[data-del-faq]').forEach(b=>b.onclick=async()=>{
+    state.faqs = state.faqs.filter(n=>n.id!==b.dataset.delFaq);
+    await sSet('faqs', state.faqs, true); render();
+  });
+  document.querySelectorAll('[data-toggle-sub]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.toggleSub;
+    const cur = state.mySubs[id];
+    if(cur){
+      state.submissions = state.submissions.filter(s=>s.id!==cur.id);
+      delete state.mySubs[id];
+    } else {
+      const rec = {id:uid(), assignmentId:id, username:state.profile.username, name:state.profile.name, cohort:state.profile.cohort, done:true, date:new Date().toISOString()};
+      state.submissions.push(rec);
+      state.mySubs[id] = rec;
+    }
+    await sSet('submissions', state.submissions, true); render();
+  });
+  document.querySelectorAll('[data-reply-qna]').forEach(b=>b.onclick=()=>{
+    state.modal={type:'qna-reply', id:b.dataset.replyQna}; render();
+  });
+  document.querySelectorAll('[data-edit-member]').forEach(b=>b.onclick=()=>{
+    state.modal={type:'edit-member', id:b.dataset.editMember}; render();
+  });
+  document.querySelectorAll('[data-del-member]').forEach(b=>b.onclick=()=>{
+    deleteMember(b.dataset.delMember);
+  });
+
+  const attInput = document.getElementById('attendance-file-input');
+  if(attInput) attInput.onchange = async (e)=>{
+    const files = [...e.target.files];
+    if(!files.length) return;
+    const results = [];
+    for(const file of files){
+      const text = await file.text();
+      try{
+        const parsed = processZoomCSV(text, file.name);
+        results.push(parsed);
+      }catch(err){
+        console.error('출석 파일 처리 실패', file.name, err);
+      }
+    }
+    state.attendanceUpload = results;
+    render();
+  };
+  const attClear = document.getElementById('attendance-clear-preview');
+  if(attClear) attClear.onclick = ()=>{ state.attendanceUpload = null; render(); };
+  document.querySelectorAll('[data-save-attendance]').forEach(b=>b.onclick=async()=>{
+    const idx = parseInt(b.dataset.saveAttendance, 10);
+    const entry = (state.attendanceUpload||[])[idx];
+    if(!entry) return;
+    state.attendance = state.attendance.filter(a=>!(a.date===entry.date && a.meetingId===entry.meetingId));
+    state.attendance.push(entry);
+    await sSet('attendance', state.attendance, true);
+    state.attendanceUpload = (state.attendanceUpload||[]).filter((u,i)=>i!==idx);
+    if(state.attendanceUpload.length===0) state.attendanceUpload = null;
+    render();
+  });
+
+  const attResetAll = document.getElementById('attendance-reset-all');
+  if(attResetAll) attResetAll.onclick = async ()=>{
+    if(!confirm('저장된 출석 기록을 전부 삭제할까요?\n삭제 후 CSV 파일을 다시 업로드해서 재등록해야 합니다.')) return;
+    state.attendance = [];
+    await sSet('attendance', [], true);
+    render();
+  };
+  document.querySelectorAll('[data-del-attendance]').forEach(b=>b.onclick=async()=>{
+    const [date, meetingId] = b.dataset.delAttendance.split('|');
+    if(!confirm(`${date} (회의ID ${meetingId||'-'}) 출석 기록을 삭제할까요?`)) return;
+    state.attendance = state.attendance.filter(a=>!(a.date===date && (a.meetingId||'')===meetingId));
+    await sSet('attendance', state.attendance, true);
+    render();
+  });
+
+  const bg = document.getElementById('modal-bg');
+  if(bg){
+    bg.onclick=(e)=>{ if(e.target.id==='modal-bg'){ state.modal=null; render(); } };
+    const cancel = document.getElementById('m-cancel'); if(cancel) cancel.onclick=()=>{state.modal=null;render();};
+    const save = document.getElementById('m-save'); if(save) save.onclick=()=>handleModalSave();
+  }
+
+  const menuToggle = document.getElementById('menu-toggle');
+  if(menuToggle) menuToggle.onclick=()=>{ state.sidebarOpen=!state.sidebarOpen; render(); };
+  const sidebarOverlay = document.getElementById('sidebar-overlay');
+  if(sidebarOverlay) sidebarOverlay.onclick=()=>{ state.sidebarOpen=false; render(); };
+
+  const calPrev = document.getElementById('cal-prev');
+  if(calPrev) calPrev.onclick=()=>{
+    ensureCalDefault();
+    state.calMonth--; if(state.calMonth<0){ state.calMonth=11; state.calYear--; }
+    render();
+  };
+  const calNext = document.getElementById('cal-next');
+  if(calNext) calNext.onclick=()=>{
+    ensureCalDefault();
+    state.calMonth++; if(state.calMonth>11){ state.calMonth=0; state.calYear++; }
+    render();
+  };
+  const calToday = document.getElementById('cal-today');
+  if(calToday) calToday.onclick=()=>{
+    const now = new Date();
+    state.calYear = now.getFullYear(); state.calMonth = now.getMonth();
+    render();
+  };
+}
+
+async function handleModalSave(){
+  const m = state.modal;
+  if(m.type==='notice'){
+    const title = document.getElementById('m-title').value.trim();
+    const bodyTxt = document.getElementById('m-body').value.trim();
+    const cohort = document.getElementById('m-cohort').value;
+    if(!title||!bodyTxt) return alert('제목과 내용을 입력해주세요.');
+    state.notices.push({id:uid(), title, body:bodyTxt, cohort, date:new Date().toISOString()});
+    await sSet('notices', state.notices, true);
+  } else if(m.type==='assignment'){
+    const title = document.getElementById('m-title').value.trim();
+    const week = document.getElementById('m-week').value.trim();
+    const due = document.getElementById('m-due').value.trim();
+    const link = document.getElementById('m-link').value.trim();
+    const note = document.getElementById('m-note').value.trim();
+    const cohort = document.getElementById('m-cohort').value;
+    if(!title||!due||!link) return alert('과제명, 마감일, 드라이브 링크는 필수입니다.');
+    state.assignments.push({id:uid(), title, week, dueDate:new Date(due).toISOString(), driveLink:link, note, cohort});
+    await sSet('assignments', state.assignments, true);
+  } else if(m.type==='video'){
+    const title = document.getElementById('m-title').value.trim();
+    const week = document.getElementById('m-week').value.trim();
+    const link = document.getElementById('m-link').value.trim();
+    const note = document.getElementById('m-note').value.trim();
+    const cohort = document.getElementById('m-cohort').value;
+    if(!title||!link) return alert('제목과 링크는 필수입니다.');
+    state.videos.push({id:uid(), title, week, link, note, cohort, date:new Date().toISOString()});
+    await sSet('videos', state.videos, true);
+  } else if(m.type==='qna'){
+    const title = document.getElementById('m-title').value.trim();
+    const bodyTxt = document.getElementById('m-body').value.trim();
+    if(!title||!bodyTxt) return alert('제목과 내용을 입력해주세요.');
+    state.qna.push({id:uid(), title, body:bodyTxt, author:state.profile.name, cohort:state.profile.cohort, date:new Date().toISOString(), replies:[]});
+    await sSet('qna', state.qna, true);
+  } else if(m.type==='qna-reply'){
+    const bodyTxt = document.getElementById('m-body').value.trim();
+    if(!bodyTxt) return alert('답변 내용을 입력해주세요.');
+    const q = state.qna.find(x=>x.id===m.id);
+    q.replies = q.replies || [];
+    q.replies.push({author: (state.profile&&state.profile.isMaster) ? '운영진' : state.profile.name, text: bodyTxt, date: new Date().toISOString()});
+    await sSet('qna', state.qna, true);
+  } else if(m.type==='edit-member'){
+    const acc = state.accounts.find(x=>x.id===m.id);
+    const name = document.getElementById('m-name').value.trim();
+    const cohort = document.getElementById('m-pcohort').value;
+    const newPw = document.getElementById('m-newpass').value;
+    if(!name) return alert('이름을 입력해주세요.');
+    acc.name = name; acc.cohort = cohort;
+    if(newPw){ if(newPw.length<4) return alert('비밀번호는 4자 이상이어야 합니다.'); acc.password = newPw; }
+    await sSet('accounts', state.accounts, true);
+  } else if(m.type==='material'){
+    const title = document.getElementById('m-title').value.trim();
+    const week = document.getElementById('m-week').value.trim();
+    const link = document.getElementById('m-link').value.trim();
+    const note = document.getElementById('m-note').value.trim();
+    const cohort = document.getElementById('m-cohort').value;
+    if(!title||!link) return alert('자료명과 링크는 필수입니다.');
+    state.materials.push({id:uid(), title, week, link, note, cohort, date:new Date().toISOString()});
+    await sSet('materials', state.materials, true);
+  } else if(m.type==='faq'){
+    const q = document.getElementById('m-q').value.trim();
+    const a = document.getElementById('m-a').value.trim();
+    if(!q||!a) return alert('질문과 답변을 입력해주세요.');
+    state.faqs.push({id:uid(), q, a, date:new Date().toISOString()});
+    await sSet('faqs', state.faqs, true);
+  } else if(m.type==='calendar-entry' || m.type==='edit-calendar-entry'){
+    const isEdit = m.type==='edit-calendar-entry';
+    const dateVal = isEdit ? m.date : document.getElementById('m-caldate').value.trim();
+    const label = document.getElementById('m-callabel').value.trim();
+    const hoursVal = parseFloat(document.getElementById('m-calhours').value);
+    const timeVal = document.getElementById('m-caltime').value.trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) return alert('날짜는 YYYY-MM-DD 형식으로 입력해주세요.');
+    if(!label) return alert('내용을 입력해주세요.');
+    if(isNaN(hoursVal) || hoursVal<0) return alert('시간을 올바르게 입력해주세요.');
+    if(!isEdit && state.calendarEntries.some(e=>e.date===dateVal)){ return alert('이미 해당 날짜에 일정이 있습니다. 수정하려면 목록에서 "수정"을 눌러주세요.'); }
+    const newEntry = {date:dateVal, hours:hoursVal, label, time: timeVal||null};
+    state.calendarEntries = state.calendarEntries.filter(e=>e.date!==dateVal);
+    state.calendarEntries.push(newEntry);
+    await sSet('calendarEntries', state.calendarEntries, true);
+  } else if(m.type==='edit-contact'){
+    const contact = {
+      kakaoLabel: document.getElementById('m-kakaolabel').value.trim(),
+      kakaoLink: document.getElementById('m-kakaolink').value.trim(),
+      emailLabel: document.getElementById('m-emaillabel').value.trim(),
+      email: document.getElementById('m-email').value.trim(),
+      phone: document.getElementById('m-phone').value.trim(),
+      formLink: document.getElementById('m-formlink').value.trim(),
+      note: document.getElementById('m-contactnote').value.trim(),
+    };
+    state.contact = contact;
+    await sSet('contact', contact, true);
+  } else if(m.type==='edit-leave'){
+    const text = document.getElementById('m-leavetext').value.trim();
+    state.leavePolicy = text;
+    await sSet('leavePolicy', text, true);
+  }
+  state.modal = null;
+  render();
+}
+
+/* ============ 회원 삭제 (탈퇴 처리) ============ */
+async function deleteMember(accId){
+  const acc = state.accounts.find(x=>x.id===accId);
+  if(!acc) return;
+  if(!confirm(`${acc.name} (${acc.username}) 계정을 삭제할까요?\n삭제하면 로그인이 불가능해지고, 제출 기록도 함께 삭제됩니다.`)) return;
+  state.accounts = state.accounts.filter(x=>x.id!==accId);
+  state.submissions = state.submissions.filter(s=>s.username!==acc.username);
+  await sSet('accounts', state.accounts, true);
+  await sSet('submissions', state.submissions, true);
+  render();
+}
+
+async function checkStorageAndBoot(){
+  if(!FIREBASE_CONFIGURED || !db){
+    state.storageUnavailable = true; render(); return;
+  }
+  try{
+    // Firestore 연결 자체가 되는지 가벼운 자가 테스트
+    await db.collection('portal_data').doc('boot_self_test').set({value: JSON.stringify({t:Date.now()})});
+  }catch(e){
+    console.error('firestore self-test failed', e);
+    state.storageUnavailable = true; render(); return;
+  }
+  loadAll();
+}
+checkStorageAndBoot();
+</script>
+</body>
+</html>
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>피지컬AI 일경험 프로젝트</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
